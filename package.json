@@ -3,20 +3,41 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.2",
+    "expo-audio": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-screen-orientation": "~58.0.4",
     "expo-status-bar": "~58.0.6",
+    "expo-tracking-transparency": "~58.1.0",
     "react": "19.3.0",
-    "react-native": "0.88.2"
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-google-mobile-ads": "^17.5.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "^0.21.4",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.172.1"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "jest --ci",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npx expo export -p web && wrangler deploy",
+    "preview": "npx expo export -p web && wrangler dev"
+  },
+  "jest": {
+    "preset": "jest-expo"
   },
   "private": true
 }

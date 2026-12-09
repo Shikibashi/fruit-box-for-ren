@@ -1,0 +1,292 @@
+import React, { useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ScreenOrientation from 'expo-screen-orientation';
+import { useGameStore } from '../../../store/gameStore';
+import { useGameAudio } from '../../audio/useGameAudio';
+import { AdBanner } from '../../ads/AdBanner';
+import { GameBoard } from './GameBoard';
+import { GameOverOverlay } from './GameOverOverlay';
+import { TimerBar } from './TimerBar';
+import { TitleOverlay } from './TitleOverlay';
+
+export const GameScreen: React.FC = () => {
+  const phase = useGameStore((s) => s.phase);
+  const cells = useGameStore((s) => s.cells);
+  const cols = useGameStore((s) => s.cols);
+  const rows = useGameStore((s) => s.rows);
+  const score = useGameStore((s) => s.score);
+  const highScore = useGameStore((s) => s.highScore);
+  const timeLeft = useGameStore((s) => s.timeLeft);
+  const lightColors = useGameStore((s) => s.lightColors);
+  const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
+  const bgmEnabled = useGameStore((s) => s.bgmEnabled);
+  const orientationMode = useGameStore((s) => s.orientationMode);
+
+  const hydrate = useGameStore((s) => s.hydrate);
+  const startGame = useGameStore((s) => s.startGame);
+  const resetGame = useGameStore((s) => s.resetGame);
+  const commitSelection = useGameStore((s) => s.commitSelection);
+  const tick = useGameStore((s) => s.tick);
+  const toggleLightColors = useGameStore((s) => s.toggleLightColors);
+  const toggleBgm = useGameStore((s) => s.toggleBgm);
+  const setOrientationMode = useGameStore((s) => s.setOrientationMode);
+
+  const { playPop } = useGameAudio(phase, bgmEnabled);
+
+  const handleCommitSelection = (selectedIds: string[]) => {
+    const cleared = commitSelection(selectedIds);
+    if (cleared) {
+      playPop();
+    }
+    return cleared;
+  };
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const interval = setInterval(() => {
+      tick();
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [phase, tick]);
+
+  useEffect(() => {
+    const lockOrientation = async () => {
+      try {
+        if (orientationMode === 'landscape') {
+          await ScreenOrientation.lockAsync(
+            ScreenOrientation.OrientationLock.LANDSCAPE
+          );
+        } else {
+          await ScreenOrientation.lockAsync(
+            ScreenOrientation.OrientationLock.PORTRAIT_UP
+          );
+        }
+      } catch {
+        // Ignore on platforms/simulators that don't support locking
+      }
+    };
+    void lockOrientation();
+  }, [orientationMode]);
+
+  const handleToggleOrientation = () => {
+    setOrientationMode(orientationMode === 'portrait' ? 'landscape' : 'portrait');
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.frame}>
+        <View style={styles.hud}>
+          <View style={styles.scoreGroup}>
+            <View style={styles.scorePill}>
+              <Text style={styles.scoreLabel}>SCORE</Text>
+              <Text style={styles.scoreValue}>{score}</Text>
+            </View>
+            <View style={styles.scorePill}>
+              <Text style={styles.scoreLabel}>BEST</Text>
+              <Text style={styles.scoreValue}>{highScore}</Text>
+            </View>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
+            onPress={handleToggleOrientation}
+          >
+            <Text style={styles.hudButtonText}>
+              {orientationMode === 'portrait' ? '10×17' : '17×10'}
+            </Text>
+          </Pressable>
+        </View>
+
+        <TimerBar timeLeft={timeLeft} />
+
+        <View style={styles.boardWrapper}>
+          <GameBoard
+            cells={cells}
+            cols={cols}
+            rows={rows}
+            lightColors={lightColors}
+            hapticsEnabled={hapticsEnabled}
+            disabled={phase !== 'playing'}
+            onCommitSelection={handleCommitSelection}
+          />
+
+          {phase === 'title' && (
+            <TitleOverlay
+              highScore={highScore}
+              onPlay={startGame}
+            />
+          )}
+
+          {phase === 'gameover' && (
+            <GameOverOverlay
+              score={score}
+              highScore={highScore}
+              onPlayAgain={startGame}
+            />
+          )}
+        </View>
+
+        <View style={styles.bottomBar}>
+          <Pressable
+            style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}
+            onPress={resetGame}
+          >
+            <Text style={styles.resetButtonText}>Reset</Text>
+          </Pressable>
+
+          <View style={styles.togglesGroup}>
+            <Pressable
+              style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
+              onPress={toggleLightColors}
+            >
+              <View style={[styles.checkbox, lightColors && styles.checkboxChecked]}>
+                {lightColors && <Text style={styles.checkmark}>✓</Text>}
+              </View>
+              <Text style={styles.checkboxLabel}>Light Colors</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
+              onPress={toggleBgm}
+            >
+              <View style={[styles.checkbox, bgmEnabled && styles.checkboxChecked]}>
+                {bgmEnabled && <Text style={styles.checkmark}>✓</Text>}
+              </View>
+              <Text style={styles.checkboxLabel}>BGM</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+
+      <AdBanner />
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#00C24E',
+  },
+  frame: {
+    flex: 1,
+    backgroundColor: '#00C24E',
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  hud: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    paddingBottom: 4,
+  },
+  scoreGroup: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  scorePill: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    alignItems: 'center',
+    minWidth: 66,
+  },
+  scoreLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#009E3D',
+    letterSpacing: 0.5,
+  },
+  scoreValue: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#FF3B1F',
+    fontVariant: ['tabular-nums'],
+  },
+  hudButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  hudButtonText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  boardWrapper: {
+    flex: 1,
+    position: 'relative',
+    backgroundColor: '#F2FBEF',
+    borderRadius: 20,
+    padding: 4,
+    overflow: 'hidden',
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingTop: 8,
+  },
+  resetButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  resetButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  togglesGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: '#FFFFFF',
+  },
+  checkmark: {
+    color: '#00B84C',
+    fontSize: 13,
+    fontWeight: '900',
+    lineHeight: 16,
+  },
+  checkboxLabel: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.78,
+  },
+});

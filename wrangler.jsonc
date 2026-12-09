@@ -1,0 +1,14 @@
+{
+  "name": "fruit-box-ren",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [
+    {
+      "pattern": "plumblines.uk/*",
+      "zone_name": "plumblines.uk"
+    }
+  ]
+}

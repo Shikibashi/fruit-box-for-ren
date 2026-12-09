@@ -1,0 +1,61 @@
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { GAME_DURATION_SECONDS } from '../../../domain/fruitBox';
+
+interface TimerBarProps {
+  timeLeft: number;
+}
+
+export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft }) => {
+  const ratio = Math.max(0, Math.min(1, timeLeft / GAME_DURATION_SECONDS));
+  const barColor =
+    ratio > 0.25 ? '#5CC85C' : ratio > 0.125 ? '#FB8C00' : '#E53935';
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.track}>
+        <View
+          style={[
+            styles.fill,
+            {
+              width: `${ratio * 100}%`,
+              backgroundColor: barColor,
+            },
+          ]}
+        />
+      </View>
+      <Text style={styles.label}>{timeLeft}s</Text>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    gap: 10,
+  },
+  track: {
+    flex: 1,
+    height: 12,
+    backgroundColor: '#E8F7E6',
+    borderRadius: 6,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: '#66BB6A',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: 6,
+  },
+  label: {
+    width: 40,
+    textAlign: 'right',
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2E7D32',
+    fontVariant: ['tabular-nums'],
+  },
+});
