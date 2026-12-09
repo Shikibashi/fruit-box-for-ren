@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getStrings } from '../../../i18n/strings';
 
 interface GameOverOverlayProps {
@@ -25,6 +25,7 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   const isNewBest = isNewHighScore && score > 0;
   const [name, setName] = useState(defaultName);
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const handleSave = () => {
     if (saved || score <= 0) return;
@@ -33,11 +34,46 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   };
 
   const handleShare = async () => {
+    const bestSuffix = isNewBest ? ` (${t.newHighScore})` : '';
+    const message = `Ren's Apple Game: ${score}${bestSuffix} — https://plumblines.uk`;
+
+    if (Platform.OS === 'web') {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          await navigator.share({
+            title: "Ren's Apple Game",
+            text: message,
+            url: 'https://plumblines.uk',
+          });
+          return;
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(message);
+        } else if (typeof document !== 'undefined') {
+          const ta = document.createElement('textarea');
+          ta.value = message;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Ignore clipboard errors
+      }
+      return;
+    }
+
     try {
-      const bestSuffix = isNewBest ? ` (${t.newHighScore})` : '';
-      await Share.share({
-        message: `Ren's Apple Game: ${score}${bestSuffix} — https://plumblines.uk`,
-      });
+      await Share.share({ message });
     } catch {
       // Ignore cancelled share sheet
     }
@@ -101,7 +137,9 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
               void handleShare();
             }}
           >
-            <Text style={styles.leaderboardText}>{t.shareScore}</Text>
+            <Text style={styles.leaderboardText}>
+              {copied ? 'Copied!' : t.shareScore}
+            </Text>
           </Pressable>
         </View>
       </View>

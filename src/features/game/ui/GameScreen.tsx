@@ -5,6 +5,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { useGameStore } from '../../../store/gameStore';
 import { getStrings } from '../../../i18n/strings';
 import { useGameAudio } from '../../audio/useGameAudio';
+import { useStoreReview } from '../../review/useStoreReview';
 import { AdBanner } from '../../ads/AdBanner';
 import type { AdMobConsentState } from '../../ads/useAdMobInit';
 import { GameBoard } from './GameBoard';
@@ -52,6 +53,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
   };
 
   const { playPop } = useGameAudio(phase, bgmEnabled);
+  useStoreReview(phase);
 
   const handleCommitSelection = (selectedIds: string[]) => {
     const cleared = commitSelection(selectedIds);

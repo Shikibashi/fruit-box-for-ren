@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Crisp emerald green background -->
+  <rect width="1024" height="1024" fill="#00C24E"/>
+
+  <!-- Subtle diagonal gingham accent -->
+  <g opacity="0.12" fill="#FFFFFF">
+    <rect x="0" y="0" width="256" height="256"/>
+    <rect x="512" y="0" width="256" height="256"/>
+    <rect x="256" y="256" width="256" height="256"/>
+    <rect x="768" y="256" width="256" height="256"/>
+    <rect x="0" y="512" width="256" height="256"/>
+    <rect x="512" y="512" width="256" height="256"/>
+    <rect x="256" y="768" width="256" height="256"/>
+    <rect x="768" y="768" width="256" height="256"/>
+  </g>
+
+  <!-- Stem -->
+  <rect x="494" y="156" width="36" height="110" rx="18" fill="#6D4C41"/>
+
+  <!-- Leaf -->
+  <path d="M532 225 C560 140, 675 135, 695 205 C650 250, 565 255, 532 225 Z" fill="#81C784" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Crisp flat apple body -->
+  <path d="M512 290
+           C430 245, 230 265, 200 470
+           C175 645, 295 855, 425 870
+           C465 875, 490 845, 512 845
+           C534 845, 559 875, 599 870
+           C729 855, 849 645, 824 470
+           C794 265, 594 245, 512 290 Z"
+        fill="#FF3B1F" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="round"/>
+
+  <!-- Minimalist shine pill -->
+  <ellipse cx="330" cy="430" rx="44" ry="24" transform="rotate(-28 330 430)" fill="#FFFFFF" opacity="0.35"/>
+
+  <!-- Bold crisp "10" -->
+  <text x="512" y="655"
+        font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+        font-size="290"
+        font-weight="900"
+        text-anchor="middle"
+        fill="#FFFFFF">10</text>
+</svg>
