@@ -56,6 +56,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const activeRectRef = useRef<SelectionRect | null>(null);
   const activeTouchIdRef = useRef<string | number | null>(null);
   const prevSelectedKeyRef = useRef('');
+  const rafIdRef = useRef<number | null>(null);
+  const pendingRectRef = useRef<SelectionRect | null>(null);
 
   const layout: BoardLayout = useMemo(() => {
     if (containerSize.width === 0 || containerSize.height === 0) {
@@ -158,7 +160,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     []
   );
 
-  const updateSelection = useCallback(
+  const flushSelection = useCallback(
     (rect: SelectionRect) => {
       activeRectRef.current = rect;
       rectLeft.setValue(Math.min(rect.startX, rect.endX));
@@ -180,7 +182,29 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     [rectHeight, rectLeft, rectTop, rectWidth]
   );
 
+  const scheduleSelection = useCallback(
+    (rect: SelectionRect) => {
+      activeRectRef.current = rect;
+      pendingRectRef.current = rect;
+      if (rafIdRef.current !== null) return;
+      rafIdRef.current = requestAnimationFrame(() => {
+        rafIdRef.current = null;
+        const next = pendingRectRef.current;
+        if (next) {
+          pendingRectRef.current = null;
+          flushSelection(next);
+        }
+      });
+    },
+    [flushSelection]
+  );
+
   const clearSelection = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    pendingRectRef.current = null;
     activeRectRef.current = null;
     activeTouchIdRef.current = null;
     rectOpacity.setValue(0);
@@ -189,6 +213,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       setSelectedIds([]);
     }
   }, [rectOpacity]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (disabled || layout.cellSize <= 0) {
@@ -210,7 +242,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           activeTouchIdRef.current = touchId;
           const pt = getClampedLocalPoint(evt, gestureState);
           rectOpacity.setValue(1);
-          updateSelection({
+          flushSelection({
             startX: pt.x,
             startY: pt.y,
             endX: pt.x,
@@ -224,13 +256,18 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             return;
           }
           const pt = getClampedLocalPoint(evt, gestureState);
-          updateSelection({
+          scheduleSelection({
             ...activeRectRef.current,
             endX: pt.x,
             endY: pt.y,
           });
         },
         onPanResponderRelease: (evt, gestureState) => {
+          if (rafIdRef.current !== null) {
+            cancelAnimationFrame(rafIdRef.current);
+            rafIdRef.current = null;
+          }
+          pendingRectRef.current = null;
           const currentRect = activeRectRef.current;
           if (currentRect && !stateRef.current.disabled) {
             const pt = getClampedLocalPoint(evt, gestureState);
@@ -257,7 +294,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           clearSelection();
         },
       }),
-    [clearSelection, getClampedLocalPoint, measureOrigin, rectOpacity, updateSelection]
+    [clearSelection, flushSelection, getClampedLocalPoint, measureOrigin, rectOpacity, scheduleSelection]
   );
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -308,9 +345,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         pointerEvents="none"
         style={[
           styles.selectionBox,
+          Platform.OS === 'web'
+            ? ({ willChange: 'transform, width, height' } as unknown as object)
+            : undefined,
           {
-            left: rectLeft,
-            top: rectTop,
+            left: 0,
+            top: 0,
+            transform: [{ translateX: rectLeft }, { translateY: rectTop }],
             width: rectWidth,
             height: rectHeight,
             opacity: rectOpacity,
