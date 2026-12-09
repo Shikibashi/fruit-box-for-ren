@@ -29,7 +29,7 @@ Playable right now on your phone at **[https://plumblines.uk](https://plumblines
 5. **Set Your Production Banner ID in EAS**
    - Run:
      ```bash
-     npx eas-cli@latest env:create --name EXPO_PUBLIC_ADMOB_IOS_BANNER_ID --value "ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" --environment production
+     npx eas-cli@latest env:create --name EXPO_PUBLIC_ADMOB_IOS_BANNER_ID --value "ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" --environment production --visibility plaintext
      ```
 6. **Optional `app-ads.txt`**
    - Once your app is on the App Store, add your AdMob `app-ads.txt` snippet to your marketing URL (e.g., `https://plumblines.uk/app-ads.txt`) so AdMob verifies your inventory.
@@ -39,7 +39,7 @@ Playable right now on your phone at **[https://plumblines.uk](https://plumblines
 ## Part 2: Submitting to the Apple App Store
 
 1. **Enroll in the Apple Developer Program**
-   - Sign up at [https://developer.apple.com/programs/](https://developer.apple.com/programs/) (\$99/year).
+   - Sign up at [https://developer.apple.com/programs/](https://developer.apple.com/programs/) ($99/year).
 2. **Create the App in App Store Connect**
    - Go to [https://appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **My Apps → + → New App**.
    - Set the **Bundle ID** to match `expo.ios.bundleIdentifier` in [app.json](app.json) (currently `com.ren.fruitbox` — change it to something unique like `com.ren.fruitboxgame` if needed).
@@ -72,7 +72,8 @@ npx eas-cli@latest submit --platform ios --profile production
 
 ### Final Step: App Store Review Info
 
-- In App Store Connect, add your screenshots, description, and **App Privacy** disclosures:
+- Replace `assets/icon.png` with a custom `1024×1024` PNG app icon (no transparency) — Apple rejects the default Expo placeholder icon.
+- In App Store Connect, add a public **Privacy Policy URL** (required for apps using AdMob), screenshots, description, and **App Privacy** disclosures:
   - Declare **Advertising Data** / **Device ID** (used by Google AdMob).
   - The iOS **App Tracking Transparency (ATT)** permission prompt is already wired up via `expo-tracking-transparency`.
 - Click **Submit for Review**.
