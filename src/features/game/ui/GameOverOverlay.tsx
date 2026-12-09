@@ -7,7 +7,7 @@ interface GameOverOverlayProps {
   highScore: number;
   isNewHighScore: boolean;
   defaultName: string;
-  onSaveScore: (name: string) => void;
+  onSaveScore: (name: string) => Promise<'live' | 'local' | 'error'>;
   onOpenLeaderboard: () => void;
   onPlayAgain: () => void;
 }
@@ -24,13 +24,16 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   const t = getStrings();
   const isNewBest = isNewHighScore && score > 0;
   const [name, setName] = useState(defaultName);
-  const [saved, setSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'live' | 'local' | 'error'>('idle');
   const [copied, setCopied] = useState(false);
 
-  const handleSave = () => {
-    if (saved || score <= 0) return;
-    onSaveScore(name);
-    setSaved(true);
+  const handleSave = async () => {
+    if (saveStatus === 'saving' || saveStatus === 'live' || saveStatus === 'local' || score <= 0) {
+      return;
+    }
+    setSaveStatus('saving');
+    const result = await onSaveScore(name);
+    setSaveStatus(result);
   };
 
   const handleShare = async () => {
@@ -96,7 +99,7 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
           </View>
         </View>
 
-        {score > 0 && !saved && (
+        {score > 0 && saveStatus !== 'live' && saveStatus !== 'local' && (
           <View style={styles.saveRow}>
             <TextInput
               style={styles.nameInput}
@@ -107,14 +110,24 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
             />
             <Pressable
               style={({ pressed }) => [styles.saveButton, pressed && styles.playButtonPressed]}
-              onPress={handleSave}
+              onPress={() => {
+                void handleSave();
+              }}
             >
-              <Text style={styles.saveButtonText}>{t.save}</Text>
+              <Text style={styles.saveButtonText}>
+                {saveStatus === 'saving' ? '...' : t.save}
+              </Text>
             </Pressable>
           </View>
         )}
 
-        {saved && <Text style={styles.savedNote}>{t.saved}</Text>}
+        {saveStatus === 'live' && <Text style={styles.savedNote}>{t.saved}</Text>}
+        {saveStatus === 'local' && (
+          <Text style={styles.savedNote}>Saved locally (offline)</Text>
+        )}
+        {saveStatus === 'error' && (
+          <Text style={styles.savedNote}>Could not save score</Text>
+        )}
 
         <Pressable
           style={({ pressed }) => [styles.playButton, pressed && styles.playButtonPressed]}

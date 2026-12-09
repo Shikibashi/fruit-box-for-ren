@@ -20,6 +20,7 @@ function createMockEnv(): Env {
             keys.push({ name: k, metadata: v.metadata });
           }
         }
+        keys.sort((a, b) => a.name.localeCompare(b.name));
         return { keys };
       },
     },

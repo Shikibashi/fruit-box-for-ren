@@ -54,7 +54,7 @@ interface GameState {
   toggleHaptics: () => void;
   toggleBgm: () => void;
   setOrientationMode: (mode: OrientationMode) => void;
-  submitScore: (name?: string) => void;
+  submitScore: (name?: string) => Promise<'live' | 'local' | 'error'>;
   refreshLeaderboard: () => Promise<void>;
 }
 
@@ -213,9 +213,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     void saveOrientationMode(mode);
   },
 
-  submitScore: (name?: string) => {
+  submitScore: async (name?: string) => {
     const { score, leaderboard, playerName } = get();
-    if (score <= 0) return;
+    if (score <= 0) return 'error';
     const cleanName = (name ?? playerName).trim() || 'Ren';
     const entry: LeaderboardEntry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -228,12 +228,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       .slice(0, 20);
     set({ leaderboard: next, playerName: cleanName });
     void saveLeaderboard(next);
-    void postLiveScore(cleanName, score).then((liveEntries) => {
-      if (liveEntries) {
-        set({ leaderboard: liveEntries });
-        void saveLeaderboard(liveEntries);
-      }
-    });
+
+    const liveEntries = await postLiveScore(cleanName, score);
+    if (liveEntries) {
+      set({ leaderboard: liveEntries });
+      void saveLeaderboard(liveEntries);
+      return 'live';
+    }
+    return 'local';
   },
 
   refreshLeaderboard: async () => {

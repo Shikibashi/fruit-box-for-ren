@@ -98,8 +98,8 @@ const PRIVACY_HTML = `<!doctype html>
 <p>Your personal best score, color preference, audio setting, and orientation preference are stored locally on your device.</p>
 <h2>Advertising (Mobile App)</h2>
 <p>The iOS and Android apps use Google AdMob to display banner advertisements outside of active gameplay. Where required, Google's User Messaging Platform (UMP) asks for your consent, and iOS App Tracking Transparency (ATT) asks for permission before using your device advertising identifier (IDFA). You can play the game even if you decline tracking.</p>
-<h2>Leaderboard</h2>
-<p>If you choose to save a score to the global leaderboard, the display name you enter and your numeric score are stored on Cloudflare KV.</p>
+<h2>Leaderboard &amp; Abuse Prevention</h2>
+<p>If you choose to save a score to the global leaderboard, the display name you enter and your numeric score are stored in Cloudflare KV. To prevent spam, your IP address is temporarily stored in Cloudflare KV for 60 seconds strictly for rate limiting. To report an inappropriate leaderboard name or request removal, please visit <a href="/support">Support</a>.</p>
 <h2>Contact</h2>
 <p>Questions? Visit <a href="/support">Support</a>.</p>
 </body></html>`;
@@ -117,7 +117,7 @@ const SUPPORT_HTML = `<!doctype html>
 </body></html>`;
 
 async function readTopEntries(kv: Env['LEADERBOARD_KV']): Promise<LeaderboardEntry[]> {
-  const list = await kv.list({ prefix: ENTRY_PREFIX, limit: 1000 });
+  const list = await kv.list({ prefix: ENTRY_PREFIX, limit: 20 });
   const entries: LeaderboardEntry[] = [];
   for (const key of list.keys) {
     if (key.metadata && typeof key.metadata.score === 'number') {
@@ -186,8 +186,11 @@ export default {
             date: new Date(now).toISOString().slice(0, 10),
           };
 
+          const invertedScore = String(170 - body.score).padStart(3, '0');
           await Promise.all([
-            env.LEADERBOARD_KV.put(`${ENTRY_PREFIX}${id}`, '1', { metadata: entry }),
+            env.LEADERBOARD_KV.put(`${ENTRY_PREFIX}${invertedScore}:${id}`, '1', {
+              metadata: entry,
+            }),
             env.LEADERBOARD_KV.put(rlKey, String(now), { expirationTtl: 60 }),
           ]);
 
