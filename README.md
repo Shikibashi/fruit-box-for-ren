@@ -51,11 +51,11 @@ Playable right now on your phone at **[https://plumblines.uk](https://plumblines
    ```env
    EXPO_PUBLIC_ADMOB_IOS_BANNER_ID=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
    ```
-3. Generate the native iOS project and test on iOS Simulator or a plugged-in iPhone:
+3. Generate the native iOS project and test on iOS Simulator or your plugged-in iPhone (enable **Settings → Privacy & Security → Developer Mode** on your iPhone first):
    ```bash
    npm install
    npx expo prebuild --platform ios
-   npx expo run:ios
+   npx expo run:ios --device
    ```
 4. Open `ios/FruitBox.xcworkspace` in **Xcode**:
    - Select your Apple Developer Team under **Signing & Capabilities**.
