@@ -1,10 +1,14 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { getStrings } from '../../../i18n/strings';
 
 interface GameOverOverlayProps {
   score: number;
   highScore: number;
   isNewHighScore: boolean;
+  defaultName: string;
+  onSaveScore: (name: string) => void;
+  onOpenLeaderboard: () => void;
   onPlayAgain: () => void;
 }
 
@@ -12,33 +16,94 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   score,
   highScore,
   isNewHighScore,
+  defaultName,
+  onSaveScore,
+  onOpenLeaderboard,
   onPlayAgain,
 }) => {
+  const t = getStrings();
   const isNewBest = isNewHighScore && score > 0;
+  const [name, setName] = useState(defaultName);
+  const [saved, setSaved] = useState(false);
+
+  const handleSave = () => {
+    if (saved || score <= 0) return;
+    onSaveScore(name);
+    setSaved(true);
+  };
+
+  const handleShare = async () => {
+    try {
+      const bestSuffix = isNewBest ? ` (${t.newHighScore})` : '';
+      await Share.share({
+        message: `Ren's Apple Game: ${score}${bestSuffix} — https://plumblines.uk`,
+      });
+    } catch {
+      // Ignore cancelled share sheet
+    }
+  };
 
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
-        <Text style={styles.title}>Time's Up!</Text>
-        {isNewBest && <Text style={styles.newBest}>New High Score!</Text>}
+        <Text style={styles.title}>{t.timesUp}</Text>
+        {isNewBest && <Text style={styles.newBest}>{t.newHighScore}</Text>}
 
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Score</Text>
+            <Text style={styles.statLabel}>{t.score}</Text>
             <Text style={styles.statValue}>{score}</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Best</Text>
+            <Text style={styles.statLabel}>{t.best}</Text>
             <Text style={styles.statValue}>{highScore}</Text>
           </View>
         </View>
+
+        {score > 0 && !saved && (
+          <View style={styles.saveRow}>
+            <TextInput
+              style={styles.nameInput}
+              value={name}
+              onChangeText={setName}
+              placeholder={t.yourName}
+              maxLength={16}
+            />
+            <Pressable
+              style={({ pressed }) => [styles.saveButton, pressed && styles.playButtonPressed]}
+              onPress={handleSave}
+            >
+              <Text style={styles.saveButtonText}>{t.save}</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {saved && <Text style={styles.savedNote}>{t.saved}</Text>}
 
         <Pressable
           style={({ pressed }) => [styles.playButton, pressed && styles.playButtonPressed]}
           onPress={onPlayAgain}
         >
-          <Text style={styles.playButtonText}>Play Again</Text>
+          <Text style={styles.playButtonText}>{t.playAgain}</Text>
         </Pressable>
+
+        <View style={styles.footerActions}>
+          <Pressable
+            style={({ pressed }) => [styles.leaderboardButton, pressed && styles.playButtonPressed]}
+            onPress={onOpenLeaderboard}
+          >
+            <Text style={styles.leaderboardText}>{t.leaderboard}</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [styles.leaderboardButton, pressed && styles.playButtonPressed]}
+            onPress={() => {
+              void handleShare();
+            }}
+          >
+            <Text style={styles.leaderboardText}>{t.shareScore}</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -87,29 +152,65 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     gap: 16,
-    marginVertical: 16,
+    marginVertical: 14,
     width: '100%',
   },
   statBox: {
     flex: 1,
-    backgroundColor: '#F5ECD8',
+    backgroundColor: '#F2FBEF',
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#D9C7A3',
+    borderColor: '#C8E6C9',
   },
   statLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#795548',
+    color: '#2E7D32',
     textTransform: 'uppercase',
   },
   statValue: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#D32F2F',
+    color: '#FF3B1F',
     marginTop: 2,
+  },
+  saveRow: {
+    flexDirection: 'row',
+    gap: 8,
+    width: '100%',
+    marginBottom: 12,
+  },
+  nameInput: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderColor: '#66BB6A',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2E7D32',
+    backgroundColor: '#F9FFF8',
+  },
+  saveButton: {
+    backgroundColor: '#FF7A00',
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  savedNote: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#009E3D',
+    marginBottom: 12,
   },
   playButton: {
     width: '100%',
@@ -128,5 +229,19 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '800',
+  },
+  footerActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 10,
+  },
+  leaderboardButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  leaderboardText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2E7D32',
   },
 });

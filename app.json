@@ -1,20 +1,20 @@
 {
   "expo": {
-    "name": "Fruit Box",
-    "slug": "fruit-box",
+    "name": "Ren's Apple Game",
+    "slug": "rens-apple-game",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ren.fruitbox",
+      "bundleIdentifier": "com.ren.rensapplegame",
       "infoPlist": {
         "CADisableMinimumFrameDurationOnPhone": true
       }
     },
     "android": {
-      "package": "com.ren.fruitbox",
+      "package": "com.ren.rensapplegame",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -38,12 +38,14 @@
         {
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true,
           "skAdNetworkItems": [
             "cstr6suwn9.skadnetwork"
           ]
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-asset"
     ]
   }
 }

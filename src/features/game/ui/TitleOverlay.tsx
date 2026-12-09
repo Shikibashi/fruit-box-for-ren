@@ -1,24 +1,33 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { getStrings } from '../../../i18n/strings';
 
 interface TitleOverlayProps {
   highScore: number;
+  isPrivacyOptionsRequired?: boolean;
+  onShowPrivacyOptions?: () => void;
+  onOpenLeaderboard: () => void;
   onPlay: () => void;
 }
 
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   highScore,
+  isPrivacyOptionsRequired = false,
+  onShowPrivacyOptions,
+  onOpenLeaderboard,
   onPlay,
 }) => {
+  const t = getStrings();
   return (
     <View style={styles.container}>
-      <Text style={styles.brand}>GameSaien</Text>
       <View style={styles.titleRow}>
-        <Text style={[styles.titleWord, styles.titleFruit]}>Fruit </Text>
-        <Text style={[styles.titleWord, styles.titleBox]}>Box</Text>
+        <Text style={[styles.titleWord, styles.titleTen]}>Ren's </Text>
+        <Text style={[styles.titleWord, styles.titleOrchard]}>Apple Game</Text>
       </View>
 
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Play Ren's Apple Game"
         style={({ pressed }) => [styles.appleButtonWrap, pressed && styles.appleButtonPressed]}
         onPress={onPlay}
       >
@@ -28,18 +37,38 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
         </View>
         <View style={styles.appleBody}>
           <View style={styles.appleShine} />
-          <Text style={styles.playText}>Play</Text>
+          <Text style={styles.playText}>{t.play}</Text>
         </View>
       </Pressable>
 
-      <Text style={styles.subtitle}>
-        Drag to enclose apples whose numbers total 10!
-      </Text>
+      <Text style={styles.subtitle}>{t.subtitle}</Text>
 
       {highScore > 0 && (
         <View style={styles.bestBadge}>
-          <Text style={styles.bestText}>Best Score: {highScore}</Text>
+          <Text style={styles.bestText}>
+            {t.bestScore}: {highScore}
+          </Text>
         </View>
+      )}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open Leaderboard"
+        style={({ pressed }) => [styles.leaderboardButton, pressed && styles.privacyButtonPressed]}
+        onPress={onOpenLeaderboard}
+      >
+        <Text style={styles.leaderboardText}>{t.leaderboard}</Text>
+      </Pressable>
+
+      {isPrivacyOptionsRequired && onShowPrivacyOptions && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Privacy Options"
+          style={({ pressed }) => [styles.privacyButton, pressed && styles.privacyButtonPressed]}
+          onPress={onShowPrivacyOptions}
+        >
+          <Text style={styles.privacyText}>{t.privacyOptions}</Text>
+        </Pressable>
       )}
     </View>
   );
@@ -58,28 +87,22 @@ const styles = StyleSheet.create({
     padding: 24,
     zIndex: 20,
   },
-  brand: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#64B52D',
-    marginBottom: -4,
-  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 28,
   },
   titleWord: {
-    fontSize: 46,
+    fontSize: 34,
     fontWeight: '900',
     textShadowColor: '#FFFFFF',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
-  titleFruit: {
+  titleTen: {
     color: '#FF7A00',
   },
-  titleBox: {
+  titleOrchard: {
     color: '#00B84C',
   },
   appleButtonWrap: {
@@ -161,5 +184,33 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: '#009E3D',
+  },
+  privacyButton: {
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  leaderboardButton: {
+    marginTop: 12,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#66BB6A',
+  },
+  leaderboardText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2E7D32',
+  },
+  privacyButtonPressed: {
+    opacity: 0.7,
+  },
+  privacyText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2E7D32',
+    textDecorationLine: 'underline',
   },
 });

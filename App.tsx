@@ -6,7 +6,7 @@ import { useAdMobInit } from './src/features/ads/useAdMobInit';
 import { GameScreen } from './src/features/game/ui/GameScreen';
 
 export default function App() {
-  useAdMobInit();
+  const adConsent = useAdMobInit();
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -58,7 +58,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <GameScreen />
+      <GameScreen adConsent={adConsent} />
     </SafeAreaProvider>
   );
 }

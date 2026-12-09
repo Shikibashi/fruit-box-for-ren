@@ -1,31 +1,36 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { getBannerAdUnitId } from './adConfig';
 
-export const AdBanner: React.FC = () => {
+interface AdBannerProps {
+  visible: boolean;
+  canRequestAds: boolean;
+}
+
+export const AdBanner: React.FC<AdBannerProps> = ({ visible, canRequestAds }) => {
   const [adFailed, setAdFailed] = useState(false);
 
-  if (adFailed) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.placeholder}>
-          <Text style={styles.placeholderText}>Ad Space</Text>
-        </View>
-      </View>
-    );
-  }
+  useEffect(() => {
+    if (visible) {
+      setAdFailed(false);
+    }
+  }, [visible]);
+  const unitId = getBannerAdUnitId();
+  const shouldRenderAd = visible && canRequestAds && unitId !== null && !adFailed;
 
   return (
     <View style={styles.container}>
-      <BannerAd
-        unitId={getBannerAdUnitId()}
-        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-        requestOptions={{
-          requestNonPersonalizedAdsOnly: false,
-        }}
-        onAdFailedToLoad={() => setAdFailed(true)}
-      />
+      {shouldRenderAd && (
+        <BannerAd
+          unitId={unitId}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          requestOptions={{
+            requestNonPersonalizedAdsOnly: false,
+          }}
+          onAdFailedToLoad={() => setAdFailed(true)}
+        />
+      )}
     </View>
   );
 };
@@ -36,24 +41,7 @@ const styles = StyleSheet.create({
     minHeight: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#B8EBB1',
-    borderTopWidth: 1.5,
-    borderTopColor: '#81C784',
+    backgroundColor: '#00C24E',
     paddingVertical: 4,
-  },
-  placeholder: {
-    height: 50,
-    width: '92%',
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#66BB6A',
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  placeholderText: {
-    fontSize: 12,
-    color: '#2E7D32',
-    fontWeight: '600',
   },
 });

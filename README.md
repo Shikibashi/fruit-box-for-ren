@@ -1,4 +1,4 @@
-# Fruit Box (Apple Game) for Ren 🍎
+# Ren's Apple Game 🍎
 
 Playable right now on your phone at **[https://plumblines.uk](https://plumblines.uk)**!
 
@@ -12,7 +12,7 @@ Playable right now on your phone at **[https://plumblines.uk](https://plumblines
 - **120fps Touch & Mouse Drag Selection**: Draw a box around apples whose numbers sum to `10` to clear them and score 1 point per apple.
 - **120-Second Round Timer**: Color-coded countdown bar with persistent High Score.
 - **Light Colors & BGM**: Pastel apple palette and a Brian Eno-esque ambient soundtrack with clear chimes.
-- **Google AdMob Banner**: Anchored adaptive banner at the bottom of the screen + iOS App Tracking Transparency (ATT) prompt.
+- **Google AdMob Banner & UMP Consent**: Anchored adaptive banner shown only on title and post-round screens (never during active gameplay), with Google UMP consent + iOS ATT.
 
 ---
 
@@ -31,8 +31,8 @@ Playable right now on your phone at **[https://plumblines.uk](https://plumblines
      ```bash
      npx eas-cli@latest env:create --name EXPO_PUBLIC_ADMOB_IOS_BANNER_ID --value "ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" --environment production --visibility plaintext
      ```
-6. **Optional `app-ads.txt`**
-   - Once your app is on the App Store, add your AdMob `app-ads.txt` snippet to your marketing URL (e.g., `https://plumblines.uk/app-ads.txt`) so AdMob verifies your inventory.
+6. **Required `app-ads.txt` Verification**
+   - Since January 2025, Google requires newly registered App Store apps in AdMob to complete `app-ads.txt` verification before receiving full ad serving. Host your AdMob `app-ads.txt` snippet at your marketing URL (e.g., `https://plumblines.uk/app-ads.txt`) and pass AdMob's readiness review.
 
 ---
 

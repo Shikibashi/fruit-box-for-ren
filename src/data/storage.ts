@@ -7,7 +7,15 @@ const KEYS = {
   HAPTICS_ENABLED: 'fruitbox:hapticsEnabled',
   ORIENTATION_MODE: 'fruitbox:orientationMode',
   BGM_ENABLED: 'fruitbox:bgmEnabled',
+  LEADERBOARD: 'fruitbox:leaderboard',
 } as const;
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  score: number;
+  date: string;
+}
 
 export interface PersistedSettings {
   highScore: number;
@@ -54,7 +62,11 @@ export async function loadSettings(): Promise<PersistedSettings> {
   }
 }
 
+let highestSavedScore = 0;
+
 export async function saveHighScore(highScore: number): Promise<void> {
+  if (highScore <= highestSavedScore) return;
+  highestSavedScore = highScore;
   try {
     await AsyncStorage.setItem(KEYS.HIGH_SCORE, String(highScore));
   } catch {
@@ -89,6 +101,25 @@ export async function saveOrientationMode(mode: OrientationMode): Promise<void> 
 export async function saveBgmEnabled(enabled: boolean): Promise<void> {
   try {
     await AsyncStorage.setItem(KEYS.BGM_ENABLED, String(enabled));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.LEADERBOARD);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveLeaderboard(entries: LeaderboardEntry[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(entries));
   } catch {
     // Ignore storage write errors
   }

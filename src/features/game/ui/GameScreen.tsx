@@ -1,16 +1,24 @@
-import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useGameStore } from '../../../store/gameStore';
+import { getStrings } from '../../../i18n/strings';
 import { useGameAudio } from '../../audio/useGameAudio';
 import { AdBanner } from '../../ads/AdBanner';
+import type { AdMobConsentState } from '../../ads/useAdMobInit';
 import { GameBoard } from './GameBoard';
 import { GameOverOverlay } from './GameOverOverlay';
+import { LeaderboardOverlay } from './LeaderboardOverlay';
 import { TimerBar } from './TimerBar';
 import { TitleOverlay } from './TitleOverlay';
 
-export const GameScreen: React.FC = () => {
+interface GameScreenProps {
+  adConsent: AdMobConsentState;
+}
+
+export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
+  const t = getStrings();
   const phase = useGameStore((s) => s.phase);
   const cells = useGameStore((s) => s.cells);
   const cols = useGameStore((s) => s.cols);
@@ -23,15 +31,25 @@ export const GameScreen: React.FC = () => {
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
   const bgmEnabled = useGameStore((s) => s.bgmEnabled);
   const orientationMode = useGameStore((s) => s.orientationMode);
+  const leaderboard = useGameStore((s) => s.leaderboard);
+  const playerName = useGameStore((s) => s.playerName);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   const hydrate = useGameStore((s) => s.hydrate);
   const startGame = useGameStore((s) => s.startGame);
   const resetGame = useGameStore((s) => s.resetGame);
   const commitSelection = useGameStore((s) => s.commitSelection);
-  const tick = useGameStore((s) => s.tick);
+  const syncTimer = useGameStore((s) => s.syncTimer);
   const toggleLightColors = useGameStore((s) => s.toggleLightColors);
   const toggleBgm = useGameStore((s) => s.toggleBgm);
   const setOrientationMode = useGameStore((s) => s.setOrientationMode);
+  const submitScore = useGameStore((s) => s.submitScore);
+  const refreshLeaderboard = useGameStore((s) => s.refreshLeaderboard);
+
+  const openLeaderboard = () => {
+    setShowLeaderboard(true);
+    void refreshLeaderboard();
+  };
 
   const { playPop } = useGameAudio(phase, bgmEnabled);
 
@@ -49,11 +67,20 @@ export const GameScreen: React.FC = () => {
 
   useEffect(() => {
     if (phase !== 'playing') return;
+    syncTimer();
     const interval = setInterval(() => {
-      tick();
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [phase, tick]);
+      syncTimer();
+    }, 250);
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        syncTimer();
+      }
+    });
+    return () => {
+      clearInterval(interval);
+      subscription.remove();
+    };
+  }, [phase, syncTimer]);
 
   useEffect(() => {
     const lockOrientation = async () => {
@@ -84,11 +111,11 @@ export const GameScreen: React.FC = () => {
         <View style={styles.hud}>
           <View style={styles.scoreGroup}>
             <View style={styles.scorePill}>
-              <Text style={styles.scoreLabel}>SCORE</Text>
+              <Text style={styles.scoreLabel}>{t.score}</Text>
               <Text style={styles.scoreValue}>{score}</Text>
             </View>
             <View style={styles.scorePill}>
-              <Text style={styles.scoreLabel}>BEST</Text>
+              <Text style={styles.scoreLabel}>{t.best}</Text>
               <Text style={styles.scoreValue}>{highScore}</Text>
             </View>
           </View>
@@ -119,7 +146,12 @@ export const GameScreen: React.FC = () => {
           {phase === 'title' && (
             <TitleOverlay
               highScore={highScore}
-              onPlay={startGame}
+              isPrivacyOptionsRequired={adConsent.isPrivacyOptionsRequired}
+              onShowPrivacyOptions={() => {
+                void adConsent.showPrivacyOptions();
+              }}
+              onOpenLeaderboard={openLeaderboard}
+              onPlay={() => startGame()}
             />
           )}
 
@@ -128,7 +160,17 @@ export const GameScreen: React.FC = () => {
               score={score}
               highScore={highScore}
               isNewHighScore={isNewHighScore}
-              onPlayAgain={startGame}
+              defaultName={playerName}
+              onSaveScore={(n) => submitScore(n)}
+              onOpenLeaderboard={openLeaderboard}
+              onPlayAgain={() => startGame()}
+            />
+          )}
+
+          {showLeaderboard && phase !== 'playing' && (
+            <LeaderboardOverlay
+              entries={leaderboard}
+              onClose={() => setShowLeaderboard(false)}
             />
           )}
         </View>
@@ -136,9 +178,9 @@ export const GameScreen: React.FC = () => {
         <View style={styles.bottomBar}>
           <Pressable
             style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}
-            onPress={resetGame}
+            onPress={() => resetGame()}
           >
-            <Text style={styles.resetButtonText}>Reset</Text>
+            <Text style={styles.resetButtonText}>{t.reset}</Text>
           </Pressable>
 
           <View style={styles.togglesGroup}>
@@ -149,7 +191,7 @@ export const GameScreen: React.FC = () => {
               <View style={[styles.checkbox, lightColors && styles.checkboxChecked]}>
                 {lightColors && <Text style={styles.checkmark}>✓</Text>}
               </View>
-              <Text style={styles.checkboxLabel}>Light Colors</Text>
+              <Text style={styles.checkboxLabel}>{t.lightColors}</Text>
             </Pressable>
 
             <Pressable
@@ -159,13 +201,13 @@ export const GameScreen: React.FC = () => {
               <View style={[styles.checkbox, bgmEnabled && styles.checkboxChecked]}>
                 {bgmEnabled && <Text style={styles.checkmark}>✓</Text>}
               </View>
-              <Text style={styles.checkboxLabel}>BGM</Text>
+              <Text style={styles.checkboxLabel}>{t.bgm}</Text>
             </Pressable>
           </View>
         </View>
       </View>
 
-      <AdBanner />
+      <AdBanner visible={phase !== 'playing'} canRequestAds={adConsent.canRequestAds} />
     </SafeAreaView>
   );
 };

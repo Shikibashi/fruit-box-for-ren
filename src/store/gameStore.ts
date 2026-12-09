@@ -12,11 +12,15 @@ import {
   generateBoard,
   transposeBoard,
 } from '../domain/fruitBox';
+import { fetchLiveLeaderboard, postLiveScore } from '../data/leaderboardApi';
 import {
+  LeaderboardEntry,
+  loadLeaderboard,
   loadSettings,
   saveBgmEnabled,
   saveHapticsEnabled,
   saveHighScore,
+  saveLeaderboard,
   saveLightColors,
   saveOrientationMode,
 } from '../data/storage';
@@ -32,21 +36,26 @@ interface GameState {
   highScore: number;
   isNewHighScore: boolean;
   timeLeft: number;
+  roundEndAt: number | null;
   lightColors: boolean;
   hapticsEnabled: boolean;
   bgmEnabled: boolean;
   orientationMode: OrientationMode;
+  leaderboard: LeaderboardEntry[];
+  playerName: string;
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
-  startGame: () => void;
-  resetGame: () => void;
-  commitSelection: (selectedIds: string[]) => boolean;
-  tick: () => void;
+  startGame: (now?: number) => void;
+  resetGame: (now?: number) => void;
+  commitSelection: (selectedIds: string[], now?: number) => boolean;
+  syncTimer: (now?: number) => void;
   toggleLightColors: () => void;
   toggleHaptics: () => void;
   toggleBgm: () => void;
   setOrientationMode: (mode: OrientationMode) => void;
+  submitScore: (name?: string) => void;
+  refreshLeaderboard: () => Promise<void>;
 }
 
 function getDimensions(mode: OrientationMode): { cols: number; rows: number } {
@@ -64,20 +73,27 @@ export const useGameStore = create<GameState>((set, get) => ({
   highScore: 0,
   isNewHighScore: false,
   timeLeft: GAME_DURATION_SECONDS,
+  roundEndAt: null,
   lightColors: false,
   hapticsEnabled: true,
   bgmEnabled: true,
   orientationMode: 'portrait',
+  leaderboard: [],
+  playerName: 'Ren',
   hydrated: false,
 
   hydrate: async () => {
-    const settings = await loadSettings();
+    const [settings, leaderboard] = await Promise.all([
+      loadSettings(),
+      loadLeaderboard(),
+    ]);
     const current = get();
     const mergedHighScore = Math.max(current.highScore, settings.highScore);
 
     if (current.phase !== 'title') {
       set({
         highScore: mergedHighScore,
+        leaderboard,
         hydrated: true,
       });
       return;
@@ -90,6 +106,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       hapticsEnabled: settings.hapticsEnabled,
       bgmEnabled: settings.bgmEnabled,
       orientationMode: settings.orientationMode,
+      leaderboard,
       cols,
       rows,
       cells: generateBoard(cols, rows),
@@ -97,7 +114,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
-  startGame: () => {
+  startGame: (now = Date.now()) => {
     const { cols, rows } = get();
     set({
       phase: 'playing',
@@ -105,10 +122,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       score: 0,
       isNewHighScore: false,
       timeLeft: GAME_DURATION_SECONDS,
+      roundEndAt: now + GAME_DURATION_SECONDS * 1000,
     });
   },
 
-  resetGame: () => {
+  resetGame: (now = Date.now()) => {
     const { cols, rows } = get();
     set({
       phase: 'playing',
@@ -116,12 +134,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       score: 0,
       isNewHighScore: false,
       timeLeft: GAME_DURATION_SECONDS,
+      roundEndAt: now + GAME_DURATION_SECONDS * 1000,
     });
   },
 
-  commitSelection: (selectedIds: string[]) => {
-    const { phase, cells, score, highScore } = get();
+  commitSelection: (selectedIds: string[], now = Date.now()) => {
+    const { phase, cells, score, highScore, roundEndAt } = get();
     if (phase !== 'playing' || selectedIds.length === 0) return false;
+    if (roundEndAt !== null && now >= roundEndAt) {
+      set({ timeLeft: 0, phase: 'gameover', roundEndAt: null });
+      return false;
+    }
 
     const evaluation = evaluateSelection(cells, selectedIds);
     if (!evaluation.isValid) return false;
@@ -145,13 +168,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     return true;
   },
 
-  tick: () => {
-    const { phase, timeLeft } = get();
-    if (phase !== 'playing') return;
-    if (timeLeft <= 1) {
-      set({ timeLeft: 0, phase: 'gameover' });
-    } else {
-      set({ timeLeft: timeLeft - 1 });
+  syncTimer: (now = Date.now()) => {
+    const { phase, roundEndAt, timeLeft } = get();
+    if (phase !== 'playing' || roundEndAt === null) return;
+    if (now >= roundEndAt) {
+      set({ timeLeft: 0, phase: 'gameover', roundEndAt: null });
+      return;
+    }
+    const remaining = Math.max(0, Math.ceil((roundEndAt - now) / 1000));
+    if (remaining !== timeLeft) {
+      set({ timeLeft: remaining });
     }
   },
 
@@ -185,5 +211,36 @@ export const useGameStore = create<GameState>((set, get) => ({
       cells: transposed,
     });
     void saveOrientationMode(mode);
+  },
+
+  submitScore: (name?: string) => {
+    const { score, leaderboard, playerName } = get();
+    if (score <= 0) return;
+    const cleanName = (name ?? playerName).trim() || 'Ren';
+    const entry: LeaderboardEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
+      score,
+      date: new Date().toISOString().slice(0, 10),
+    };
+    const next = [...leaderboard, entry]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 20);
+    set({ leaderboard: next, playerName: cleanName });
+    void saveLeaderboard(next);
+    void postLiveScore(cleanName, score).then((liveEntries) => {
+      if (liveEntries) {
+        set({ leaderboard: liveEntries });
+        void saveLeaderboard(liveEntries);
+      }
+    });
+  },
+
+  refreshLeaderboard: async () => {
+    const liveEntries = await fetchLiveLeaderboard();
+    if (liveEntries) {
+      set({ leaderboard: liveEntries });
+      void saveLeaderboard(liveEntries);
+    }
   },
 }));

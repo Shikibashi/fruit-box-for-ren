@@ -14,7 +14,6 @@ import {
   AppleCellData,
   BoardLayout,
   SelectionRect,
-  evaluateSelection,
   getSelectedCellIds,
 } from '../../../domain/fruitBox';
 import { AppleCell } from './AppleCell';
@@ -27,6 +26,10 @@ interface GameBoardProps {
   hapticsEnabled: boolean;
   disabled: boolean;
   onCommitSelection: (selectedIds: string[]) => boolean;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
 
 export const GameBoard: React.FC<GameBoardProps> = ({
@@ -50,7 +53,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const rectHeight = useRef(new Animated.Value(0)).current;
   const rectOpacity = useRef(new Animated.Value(0)).current;
 
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const activeRectRef = useRef<SelectionRect | null>(null);
+  const activeTouchIdRef = useRef<string | number | null>(null);
   const prevSelectedKeyRef = useRef('');
 
   const layout: BoardLayout = useMemo(() => {
@@ -71,19 +75,21 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   const stateRef = useRef({
     cells,
+    cols,
+    rows,
     layout,
     disabled,
     hapticsEnabled,
     onCommitSelection,
-    selectedIds,
   });
   stateRef.current = {
     cells,
+    cols,
+    rows,
     layout,
     disabled,
     hapticsEnabled,
     onCommitSelection,
-    selectedIds,
   };
 
   const measureOrigin = useCallback(() => {
@@ -118,7 +124,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     [measureOrigin]
   );
 
-  const getLocalPoint = useCallback(
+  const getClampedLocalPoint = useCallback(
     (evt: GestureResponderEvent, gestureState: PanResponderGestureState) => {
       const touch =
         evt.nativeEvent.touches?.[0] ?? evt.nativeEvent.changedTouches?.[0];
@@ -130,9 +136,23 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         touch?.pageY ??
         evt.nativeEvent.pageY ??
         (gestureState.moveY !== 0 ? gestureState.moveY : gestureState.y0);
+
+      const rawX = pageX - originRef.current.x;
+      const rawY = pageY - originRef.current.y;
+
+      const { layout: curLayout, cols: c, rows: r } = stateRef.current;
+      if (curLayout.cellSize <= 0) {
+        return { x: rawX, y: rawY };
+      }
+
+      const minX = curLayout.offsetX;
+      const maxX = curLayout.offsetX + c * curLayout.cellSize;
+      const minY = curLayout.offsetY;
+      const maxY = curLayout.offsetY + r * curLayout.cellSize;
+
       return {
-        x: pageX - originRef.current.x,
-        y: pageY - originRef.current.y,
+        x: clamp(rawX, minX, maxX),
+        y: clamp(rawY, minY, maxY),
       };
     },
     []
@@ -140,6 +160,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   const updateSelection = useCallback(
     (rect: SelectionRect) => {
+      activeRectRef.current = rect;
       rectLeft.setValue(Math.min(rect.startX, rect.endX));
       rectTop.setValue(Math.min(rect.startY, rect.endY));
       rectWidth.setValue(Math.abs(rect.endX - rect.startX));
@@ -160,7 +181,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   );
 
   const clearSelection = useCallback(() => {
-    dragStartRef.current = null;
+    activeRectRef.current = null;
+    activeTouchIdRef.current = null;
     rectOpacity.setValue(0);
     if (prevSelectedKeyRef.current !== '') {
       prevSelectedKeyRef.current = '';
@@ -169,10 +191,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   }, [rectOpacity]);
 
   useEffect(() => {
-    if (disabled) {
+    if (disabled || layout.cellSize <= 0) {
       clearSelection();
     }
-  }, [disabled, clearSelection]);
+  }, [disabled, cols, rows, layout.cellSize, clearSelection]);
 
   const panResponder = useMemo(
     () =>
@@ -184,8 +206,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         onPanResponderGrant: (evt, gestureState) => {
           if (stateRef.current.disabled) return;
           measureOrigin();
-          const pt = getLocalPoint(evt, gestureState);
-          dragStartRef.current = pt;
+          const touchId = evt.nativeEvent.identifier ?? 'mouse';
+          activeTouchIdRef.current = touchId;
+          const pt = getClampedLocalPoint(evt, gestureState);
           rectOpacity.setValue(1);
           updateSelection({
             startX: pt.x,
@@ -195,21 +218,37 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           });
         },
         onPanResponderMove: (evt, gestureState) => {
-          if (stateRef.current.disabled || !dragStartRef.current) return;
-          const pt = getLocalPoint(evt, gestureState);
+          if (stateRef.current.disabled || !activeRectRef.current) return;
+          const touchId = evt.nativeEvent.identifier ?? 'mouse';
+          if (activeTouchIdRef.current !== null && touchId !== activeTouchIdRef.current) {
+            return;
+          }
+          const pt = getClampedLocalPoint(evt, gestureState);
           updateSelection({
-            startX: dragStartRef.current.x,
-            startY: dragStartRef.current.y,
+            ...activeRectRef.current,
             endX: pt.x,
             endY: pt.y,
           });
         },
-        onPanResponderRelease: () => {
-          const ids = stateRef.current.selectedIds;
-          if (ids.length > 0 && !stateRef.current.disabled) {
-            const cleared = stateRef.current.onCommitSelection(ids);
-            if (cleared && stateRef.current.hapticsEnabled) {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPanResponderRelease: (evt, gestureState) => {
+          const currentRect = activeRectRef.current;
+          if (currentRect && !stateRef.current.disabled) {
+            const pt = getClampedLocalPoint(evt, gestureState);
+            const finalRect: SelectionRect = {
+              ...currentRect,
+              endX: pt.x,
+              endY: pt.y,
+            };
+            const finalIds = getSelectedCellIds(
+              stateRef.current.cells,
+              finalRect,
+              stateRef.current.layout
+            );
+            if (finalIds.length > 0) {
+              const cleared = stateRef.current.onCommitSelection(finalIds);
+              if (cleared && stateRef.current.hapticsEnabled) {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }
             }
           }
           clearSelection();
@@ -218,14 +257,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           clearSelection();
         },
       }),
-    [clearSelection, getLocalPoint, measureOrigin, rectOpacity, updateSelection]
+    [clearSelection, getClampedLocalPoint, measureOrigin, rectOpacity, updateSelection]
   );
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const isSumTen = useMemo(
-    () => evaluateSelection(cells, selectedIds).isValid,
-    [cells, selectedIds]
-  );
 
   const webContainerStyle =
     Platform.OS === 'web'
@@ -273,7 +308,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         pointerEvents="none"
         style={[
           styles.selectionBox,
-          isSumTen ? styles.selectionBoxValid : styles.selectionBoxActive,
           {
             left: rectLeft,
             top: rectTop,
@@ -303,13 +337,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderWidth: 3,
     borderRadius: 4,
-  },
-  selectionBoxActive: {
     backgroundColor: 'rgba(255, 235, 59, 0.16)',
     borderColor: '#FFEB3B',
-  },
-  selectionBoxValid: {
-    backgroundColor: 'rgba(0, 200, 83, 0.22)',
-    borderColor: '#00C853',
   },
 });
