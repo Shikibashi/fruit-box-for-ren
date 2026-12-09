@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { OrientationMode } from '../domain/fruitBox';
+import type { ThemeMode } from '../theme/colors';
 
 const KEYS = {
   HIGH_SCORE: 'fruitbox:highScore',
@@ -8,6 +9,7 @@ const KEYS = {
   ORIENTATION_MODE: 'fruitbox:orientationMode',
   BGM_ENABLED: 'fruitbox:bgmEnabled',
   LEADERBOARD: 'fruitbox:leaderboard',
+  THEME_MODE: 'fruitbox:themeMode',
 } as const;
 
 export interface LeaderboardEntry {
@@ -23,6 +25,7 @@ export interface PersistedSettings {
   hapticsEnabled: boolean;
   orientationMode: OrientationMode;
   bgmEnabled: boolean;
+  themeMode: ThemeMode;
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -31,6 +34,7 @@ const DEFAULTS: PersistedSettings = {
   hapticsEnabled: true,
   orientationMode: 'portrait',
   bgmEnabled: true,
+  themeMode: 'system',
 };
 
 export async function loadSettings(): Promise<PersistedSettings> {
@@ -41,6 +45,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
       KEYS.HAPTICS_ENABLED,
       KEYS.ORIENTATION_MODE,
       KEYS.BGM_ENABLED,
+      KEYS.THEME_MODE,
     ]);
 
     const map = new Map(entries);
@@ -49,6 +54,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
     const rawHaptics = map.get(KEYS.HAPTICS_ENABLED);
     const rawOrient = map.get(KEYS.ORIENTATION_MODE);
     const rawBgm = map.get(KEYS.BGM_ENABLED);
+    const rawTheme = map.get(KEYS.THEME_MODE);
 
     return {
       highScore: rawHigh ? Math.max(0, parseInt(rawHigh, 10) || 0) : DEFAULTS.highScore,
@@ -56,6 +62,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
       hapticsEnabled: rawHaptics === null || rawHaptics === undefined ? DEFAULTS.hapticsEnabled : rawHaptics === 'true',
       orientationMode: rawOrient === 'landscape' ? 'landscape' : 'portrait',
       bgmEnabled: rawBgm === null || rawBgm === undefined ? DEFAULTS.bgmEnabled : rawBgm === 'true',
+      themeMode: rawTheme === 'light' || rawTheme === 'dark' ? rawTheme : 'system',
     };
   } catch {
     return { ...DEFAULTS };
@@ -101,6 +108,14 @@ export async function saveOrientationMode(mode: OrientationMode): Promise<void> 
 export async function saveBgmEnabled(enabled: boolean): Promise<void> {
   try {
     await AsyncStorage.setItem(KEYS.BGM_ENABLED, String(enabled));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export async function saveThemeMode(mode: ThemeMode): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.THEME_MODE, mode);
   } catch {
     // Ignore storage write errors
   }

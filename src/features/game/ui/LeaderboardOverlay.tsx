@@ -2,36 +2,50 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { LeaderboardEntry } from '../../../data/storage';
 import { getStrings } from '../../../i18n/strings';
+import type { ThemeColors } from '../../../theme/colors';
 
 interface LeaderboardOverlayProps {
   entries: LeaderboardEntry[];
+  theme: ThemeColors;
   onClose: () => void;
 }
 
 export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
   entries,
+  theme,
   onClose,
 }) => {
   const t = getStrings();
   return (
     <View style={styles.backdrop}>
-      <View style={styles.card}>
-        <Text style={styles.title}>{t.leaderboard}</Text>
-        <Text style={styles.subtitle}>{t.top10}</Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: theme.cardBg, borderColor: theme.cardBorder },
+        ]}
+      >
+        <Text style={[styles.title, { color: theme.accentGreen }]}>{t.leaderboard}</Text>
+        <Text style={[styles.subtitle, { color: theme.textPrimary }]}>{t.top10}</Text>
 
         {entries.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>{t.noScores}</Text>
+            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>{t.noScores}</Text>
           </View>
         ) : (
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             {entries.map((entry, idx) => (
-              <View key={entry.id} style={styles.row}>
-                <Text style={styles.rank}>#{idx + 1}</Text>
-                <Text style={styles.name} numberOfLines={1}>
+              <View
+                key={entry.id}
+                style={[
+                  styles.row,
+                  { backgroundColor: theme.surfaceSubtle, borderColor: theme.surfaceBorder },
+                ]}
+              >
+                <Text style={[styles.rank, { color: theme.accentOrange }]}>#{idx + 1}</Text>
+                <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>
                   {entry.name}
                 </Text>
-                <Text style={styles.score}>{entry.score}</Text>
+                <Text style={[styles.score, { color: theme.accentRed }]}>{entry.score}</Text>
               </View>
             ))}
           </ScrollView>

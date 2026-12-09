@@ -1,9 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getStrings } from '../../../i18n/strings';
+import type { ThemeColors } from '../../../theme/colors';
 
 interface TitleOverlayProps {
   highScore: number;
+  theme: ThemeColors;
   isPrivacyOptionsRequired?: boolean;
   onShowPrivacyOptions?: () => void;
   onOpenLeaderboard: () => void;
@@ -12,6 +14,7 @@ interface TitleOverlayProps {
 
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   highScore,
+  theme,
   isPrivacyOptionsRequired = false,
   onShowPrivacyOptions,
   onOpenLeaderboard,
@@ -19,10 +22,10 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 }) => {
   const t = getStrings();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.titleBg }]}>
       <View style={styles.titleRow}>
-        <Text style={[styles.titleWord, styles.titleTen]}>Ren's </Text>
-        <Text style={[styles.titleWord, styles.titleOrchard]}>Apple Game</Text>
+        <Text style={[styles.titleWord, { color: theme.accentOrange }]}>Ren's </Text>
+        <Text style={[styles.titleWord, { color: theme.accentGreen }]}>Apple Game</Text>
       </View>
 
       <Pressable
@@ -41,11 +44,16 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
         </View>
       </Pressable>
 
-      <Text style={styles.subtitle}>{t.subtitle}</Text>
+      <Text style={[styles.subtitle, { color: theme.textPrimary }]}>{t.subtitle}</Text>
 
       {highScore > 0 && (
-        <View style={styles.bestBadge}>
-          <Text style={styles.bestText}>
+        <View
+          style={[
+            styles.bestBadge,
+            { backgroundColor: theme.cardBg, borderColor: theme.cardBorder },
+          ]}
+        >
+          <Text style={[styles.bestText, { color: theme.accentGreen }]}>
             {t.bestScore}: {highScore}
           </Text>
         </View>
@@ -54,10 +62,16 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Open Leaderboard"
-        style={({ pressed }) => [styles.leaderboardButton, pressed && styles.privacyButtonPressed]}
+        style={({ pressed }) => [
+          styles.leaderboardButton,
+          { backgroundColor: theme.cardBg, borderColor: theme.cardBorder },
+          pressed && styles.privacyButtonPressed,
+        ]}
         onPress={onOpenLeaderboard}
       >
-        <Text style={styles.leaderboardText}>{t.leaderboard}</Text>
+        <Text style={[styles.leaderboardText, { color: theme.textPrimary }]}>
+          {t.leaderboard}
+        </Text>
       </Pressable>
 
       {isPrivacyOptionsRequired && onShowPrivacyOptions && (

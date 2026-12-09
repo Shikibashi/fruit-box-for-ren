@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useGameStore } from '../../../store/gameStore';
 import { getStrings } from '../../../i18n/strings';
+import { useTheme } from '../../../theme/colors';
 import { useGameAudio } from '../../audio/useGameAudio';
 import { useStoreReview } from '../../review/useStoreReview';
 import { AdBanner } from '../../ads/AdBanner';
@@ -32,9 +33,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
   const bgmEnabled = useGameStore((s) => s.bgmEnabled);
   const orientationMode = useGameStore((s) => s.orientationMode);
+  const themeMode = useGameStore((s) => s.themeMode);
   const leaderboard = useGameStore((s) => s.leaderboard);
   const playerName = useGameStore((s) => s.playerName);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const theme = useTheme(themeMode);
 
   const hydrate = useGameStore((s) => s.hydrate);
   const startGame = useGameStore((s) => s.startGame);
@@ -43,6 +46,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
   const syncTimer = useGameStore((s) => s.syncTimer);
   const toggleLightColors = useGameStore((s) => s.toggleLightColors);
   const toggleBgm = useGameStore((s) => s.toggleBgm);
+  const toggleThemeMode = useGameStore((s) => s.toggleThemeMode);
   const setOrientationMode = useGameStore((s) => s.setOrientationMode);
   const submitScore = useGameStore((s) => s.submitScore);
   const refreshLeaderboard = useGameStore((s) => s.refreshLeaderboard);
@@ -108,33 +112,47 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.frame}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.frameBg }]}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
+      <View style={[styles.frame, { backgroundColor: theme.frameBg }]}>
         <View style={styles.hud}>
           <View style={styles.scoreGroup}>
-            <View style={styles.scorePill}>
-              <Text style={styles.scoreLabel}>{t.score}</Text>
-              <Text style={styles.scoreValue}>{score}</Text>
+            <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>
+              <Text style={[styles.scoreLabel, { color: theme.pillLabel }]}>{t.score}</Text>
+              <Text style={[styles.scoreValue, { color: theme.accentRed }]}>{score}</Text>
             </View>
-            <View style={styles.scorePill}>
-              <Text style={styles.scoreLabel}>{t.best}</Text>
-              <Text style={styles.scoreValue}>{highScore}</Text>
+            <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>
+              <Text style={[styles.scoreLabel, { color: theme.pillLabel }]}>{t.best}</Text>
+              <Text style={[styles.scoreValue, { color: theme.accentRed }]}>{highScore}</Text>
             </View>
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
-            onPress={handleToggleOrientation}
-          >
-            <Text style={styles.hudButtonText}>
-              {orientationMode === 'portrait' ? '10×17' : '17×10'}
-            </Text>
-          </Pressable>
+          <View style={styles.actionsGroup}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Toggle Dark Mode"
+              style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
+              onPress={() => toggleThemeMode(theme.isDark)}
+            >
+              <Text style={styles.hudButtonText}>{theme.isDark ? '☀️' : '🌙'}</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
+              onPress={handleToggleOrientation}
+            >
+              <Text style={styles.hudButtonText}>
+                {orientationMode === 'portrait' ? '10×17' : '17×10'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
-        <TimerBar timeLeft={timeLeft} />
+        <TimerBar timeLeft={timeLeft} theme={theme} />
 
-        <View style={styles.boardWrapper}>
+        <View style={[styles.boardWrapper, { backgroundColor: theme.boardBg }]}>
           <GameBoard
             cells={cells}
             cols={cols}
@@ -148,6 +166,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           {phase === 'title' && (
             <TitleOverlay
               highScore={highScore}
+              theme={theme}
               isPrivacyOptionsRequired={adConsent.isPrivacyOptionsRequired}
               onShowPrivacyOptions={() => {
                 void adConsent.showPrivacyOptions();
@@ -163,6 +182,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
               highScore={highScore}
               isNewHighScore={isNewHighScore}
               defaultName={playerName}
+              theme={theme}
               onSaveScore={(n) => submitScore(n)}
               onOpenLeaderboard={openLeaderboard}
               onPlayAgain={() => startGame()}
@@ -172,6 +192,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           {showLeaderboard && phase !== 'playing' && (
             <LeaderboardOverlay
               entries={leaderboard}
+              theme={theme}
               onClose={() => setShowLeaderboard(false)}
             />
           )}
@@ -209,7 +230,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
         </View>
       </View>
 
-      <AdBanner visible={phase !== 'playing'} canRequestAds={adConsent.canRequestAds} />
+      <AdBanner
+        visible={phase !== 'playing'}
+        canRequestAds={adConsent.canRequestAds}
+        backgroundColor={theme.frameBg}
+      />
     </SafeAreaView>
   );
 };
@@ -235,6 +260,11 @@ const styles = StyleSheet.create({
   },
   scoreGroup: {
     flexDirection: 'row',
+    gap: 8,
+  },
+  actionsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   scorePill: {

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getStrings } from '../../../i18n/strings';
+import type { ThemeColors } from '../../../theme/colors';
 
 interface GameOverOverlayProps {
   score: number;
   highScore: number;
   isNewHighScore: boolean;
   defaultName: string;
+  theme: ThemeColors;
   onSaveScore: (name: string) => Promise<'live' | 'local' | 'error'>;
   onOpenLeaderboard: () => void;
   onPlayAgain: () => void;
@@ -17,6 +19,7 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   highScore,
   isNewHighScore,
   defaultName,
+  theme,
   onSaveScore,
   onOpenLeaderboard,
   onPlayAgain,
@@ -84,18 +87,33 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 
   return (
     <View style={styles.backdrop}>
-      <View style={styles.card}>
-        <Text style={styles.title}>{t.timesUp}</Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: theme.cardBg, borderColor: theme.cardBorder },
+        ]}
+      >
+        <Text style={[styles.title, { color: theme.textSecondary }]}>{t.timesUp}</Text>
         {isNewBest && <Text style={styles.newBest}>{t.newHighScore}</Text>}
 
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>{t.score}</Text>
-            <Text style={styles.statValue}>{score}</Text>
+          <View
+            style={[
+              styles.statBox,
+              { backgroundColor: theme.surfaceSubtle, borderColor: theme.surfaceBorder },
+            ]}
+          >
+            <Text style={[styles.statLabel, { color: theme.textPrimary }]}>{t.score}</Text>
+            <Text style={[styles.statValue, { color: theme.accentRed }]}>{score}</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>{t.best}</Text>
-            <Text style={styles.statValue}>{highScore}</Text>
+          <View
+            style={[
+              styles.statBox,
+              { backgroundColor: theme.surfaceSubtle, borderColor: theme.surfaceBorder },
+            ]}
+          >
+            <Text style={[styles.statLabel, { color: theme.textPrimary }]}>{t.best}</Text>
+            <Text style={[styles.statValue, { color: theme.accentRed }]}>{highScore}</Text>
           </View>
         </View>
 

@@ -6,9 +6,14 @@ import { getBannerAdUnitId } from './adConfig';
 interface AdBannerProps {
   visible: boolean;
   canRequestAds: boolean;
+  backgroundColor?: string;
 }
 
-export const AdBanner: React.FC<AdBannerProps> = ({ visible, canRequestAds }) => {
+export const AdBanner: React.FC<AdBannerProps> = ({
+  visible,
+  canRequestAds,
+  backgroundColor = '#00C24E',
+}) => {
   const [adFailed, setAdFailed] = useState(false);
 
   useEffect(() => {
@@ -20,7 +25,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({ visible, canRequestAds }) =>
   const shouldRenderAd = visible && canRequestAds && unitId !== null && !adFailed;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor }]}>
       {shouldRenderAd && (
         <BannerAd
           unitId={unitId}

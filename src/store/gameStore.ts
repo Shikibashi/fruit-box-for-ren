@@ -23,7 +23,9 @@ import {
   saveLeaderboard,
   saveLightColors,
   saveOrientationMode,
+  saveThemeMode,
 } from '../data/storage';
+import type { ThemeMode } from '../theme/colors';
 
 export type GamePhase = 'title' | 'playing' | 'gameover';
 
@@ -41,6 +43,7 @@ interface GameState {
   hapticsEnabled: boolean;
   bgmEnabled: boolean;
   orientationMode: OrientationMode;
+  themeMode: ThemeMode;
   leaderboard: LeaderboardEntry[];
   playerName: string;
   hydrated: boolean;
@@ -53,6 +56,7 @@ interface GameState {
   toggleLightColors: () => void;
   toggleHaptics: () => void;
   toggleBgm: () => void;
+  toggleThemeMode: (currentlyDark: boolean) => void;
   setOrientationMode: (mode: OrientationMode) => void;
   submitScore: (name?: string) => Promise<'live' | 'local' | 'error'>;
   refreshLeaderboard: () => Promise<void>;
@@ -78,6 +82,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   hapticsEnabled: true,
   bgmEnabled: true,
   orientationMode: 'portrait',
+  themeMode: 'system',
   leaderboard: [],
   playerName: 'Ren',
   hydrated: false,
@@ -106,6 +111,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       hapticsEnabled: settings.hapticsEnabled,
       bgmEnabled: settings.bgmEnabled,
       orientationMode: settings.orientationMode,
+      themeMode: settings.themeMode,
       leaderboard,
       cols,
       rows,
@@ -197,6 +203,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     const next = !get().bgmEnabled;
     set({ bgmEnabled: next });
     void saveBgmEnabled(next);
+  },
+
+  toggleThemeMode: (currentlyDark: boolean) => {
+    const next: ThemeMode = currentlyDark ? 'light' : 'dark';
+    set({ themeMode: next });
+    void saveThemeMode(next);
   },
 
   setOrientationMode: (mode: OrientationMode) => {

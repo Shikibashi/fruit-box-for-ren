@@ -1,19 +1,26 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GAME_DURATION_SECONDS } from '../../../domain/fruitBox';
+import type { ThemeColors } from '../../../theme/colors';
 
 interface TimerBarProps {
   timeLeft: number;
+  theme: ThemeColors;
 }
 
-export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft }) => {
+export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft, theme }) => {
   const ratio = Math.max(0, Math.min(1, timeLeft / GAME_DURATION_SECONDS));
   const barColor =
     ratio > 0.25 ? '#5CC85C' : ratio > 0.125 ? '#FB8C00' : '#E53935';
 
   return (
     <View style={styles.container}>
-      <View style={styles.track}>
+      <View
+        style={[
+          styles.track,
+          { backgroundColor: theme.timerTrackBg, borderColor: theme.timerTrackBorder },
+        ]}
+      >
         <View
           style={[
             styles.fill,
@@ -24,7 +31,7 @@ export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft }) => {
           ]}
         />
       </View>
-      <Text style={styles.label}>{timeLeft}s</Text>
+      <Text style={[styles.label, { color: theme.timerLabel }]}>{timeLeft}s</Text>
     </View>
   );
 };

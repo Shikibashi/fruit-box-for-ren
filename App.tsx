@@ -4,9 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAdMobInit } from './src/features/ads/useAdMobInit';
 import { GameScreen } from './src/features/game/ui/GameScreen';
+import { useGameStore } from './src/store/gameStore';
+import { useTheme } from './src/theme/colors';
 
 export default function App() {
   const adConsent = useAdMobInit();
+  const themeMode = useGameStore((s) => s.themeMode);
+  const theme = useTheme(themeMode);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -57,7 +61,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <GameScreen adConsent={adConsent} />
     </SafeAreaProvider>
   );
