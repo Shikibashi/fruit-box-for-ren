@@ -30,6 +30,7 @@ interface GameState {
   rows: number;
   score: number;
   highScore: number;
+  isNewHighScore: boolean;
   timeLeft: number;
   lightColors: boolean;
   hapticsEnabled: boolean;
@@ -61,6 +62,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   rows: PORTRAIT_ROWS,
   score: 0,
   highScore: 0,
+  isNewHighScore: false,
   timeLeft: GAME_DURATION_SECONDS,
   lightColors: false,
   hapticsEnabled: true,
@@ -70,9 +72,20 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   hydrate: async () => {
     const settings = await loadSettings();
+    const current = get();
+    const mergedHighScore = Math.max(current.highScore, settings.highScore);
+
+    if (current.phase !== 'title') {
+      set({
+        highScore: mergedHighScore,
+        hydrated: true,
+      });
+      return;
+    }
+
     const { cols, rows } = getDimensions(settings.orientationMode);
     set({
-      highScore: settings.highScore,
+      highScore: mergedHighScore,
       lightColors: settings.lightColors,
       hapticsEnabled: settings.hapticsEnabled,
       bgmEnabled: settings.bgmEnabled,
@@ -90,6 +103,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       phase: 'playing',
       cells: generateBoard(cols, rows),
       score: 0,
+      isNewHighScore: false,
       timeLeft: GAME_DURATION_SECONDS,
     });
   },
@@ -100,6 +114,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       phase: 'playing',
       cells: generateBoard(cols, rows),
       score: 0,
+      isNewHighScore: false,
       timeLeft: GAME_DURATION_SECONDS,
     });
   },
@@ -115,8 +130,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (pointsEarned === 0) return false;
 
     const nextScore = score + pointsEarned;
+    const beatHighScore = nextScore > highScore;
     const nextHighScore = Math.max(highScore, nextScore);
-    if (nextHighScore > highScore) {
+    if (beatHighScore) {
       void saveHighScore(nextHighScore);
     }
 
@@ -124,6 +140,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       cells: nextCells,
       score: nextScore,
       highScore: nextHighScore,
+      isNewHighScore: get().isNewHighScore || beatHighScore,
     });
     return true;
   },

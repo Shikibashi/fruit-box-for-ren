@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   GestureResponderEvent,
@@ -87,7 +87,20 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   };
 
   const measureOrigin = useCallback(() => {
-    containerRef.current?.measureInWindow((x, y) => {
+    const node = containerRef.current as unknown as {
+      getBoundingClientRect?: () => { left: number; top: number };
+      measureInWindow?: (cb: (x: number, y: number) => void) => void;
+    } | null;
+
+    if (!node) return;
+    if (Platform.OS === 'web' && typeof node.getBoundingClientRect === 'function') {
+      const rect = node.getBoundingClientRect();
+      if (Number.isFinite(rect.left) && Number.isFinite(rect.top)) {
+        originRef.current = { x: rect.left, y: rect.top };
+        return;
+      }
+    }
+    node.measureInWindow?.((x, y) => {
       if (Number.isFinite(x) && Number.isFinite(y)) {
         originRef.current = { x, y };
       }
@@ -154,6 +167,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       setSelectedIds([]);
     }
   }, [rectOpacity]);
+
+  useEffect(() => {
+    if (disabled) {
+      clearSelection();
+    }
+  }, [disabled, clearSelection]);
 
   const panResponder = useMemo(
     () =>

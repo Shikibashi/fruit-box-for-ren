@@ -17,6 +17,7 @@ export const GameScreen: React.FC = () => {
   const rows = useGameStore((s) => s.rows);
   const score = useGameStore((s) => s.score);
   const highScore = useGameStore((s) => s.highScore);
+  const isNewHighScore = useGameStore((s) => s.isNewHighScore);
   const timeLeft = useGameStore((s) => s.timeLeft);
   const lightColors = useGameStore((s) => s.lightColors);
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
@@ -126,6 +127,7 @@ export const GameScreen: React.FC = () => {
             <GameOverOverlay
               score={score}
               highScore={highScore}
+              isNewHighScore={isNewHighScore}
               onPlayAgain={startGame}
             />
           )}

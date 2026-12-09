@@ -4,15 +4,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 interface GameOverOverlayProps {
   score: number;
   highScore: number;
+  isNewHighScore: boolean;
   onPlayAgain: () => void;
 }
 
 export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   score,
   highScore,
+  isNewHighScore,
   onPlayAgain,
 }) => {
-  const isNewBest = score > 0 && score >= highScore;
+  const isNewBest = isNewHighScore && score > 0;
 
   return (
     <View style={styles.backdrop}>
