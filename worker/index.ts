@@ -1,21 +1,49 @@
-interface LeaderboardEntry {
+export interface LeaderboardEntry {
   id: string;
   name: string;
   score: number;
   date: string;
 }
 
-interface Env {
+export interface KVListResult {
+  keys: Array<{ name: string; metadata?: LeaderboardEntry }>;
+}
+
+export interface Env {
   ASSETS: {
     fetch: (request: Request) => Promise<Response>;
   };
   LEADERBOARD_KV: {
     get: (key: string) => Promise<string | null>;
-    put: (key: string, value: string) => Promise<void>;
+    put: (
+      key: string,
+      value: string,
+      options?: { expirationTtl?: number; metadata?: LeaderboardEntry }
+    ) => Promise<void>;
+    list: (options?: { prefix?: string; limit?: number }) => Promise<KVListResult>;
   };
+  APP_ADS_TXT?: string;
 }
 
-const KV_KEY = 'top_scores';
+const ENTRY_PREFIX = 'entry:';
+const RATE_LIMIT_PREFIX = 'rl:';
+const RATE_LIMIT_MS = 15_000;
+
+const BLOCKED_WORDS = [
+  'fuck',
+  'shit',
+  'bitch',
+  'asshole',
+  'cunt',
+  'dick',
+  'pussy',
+  'nigger',
+  'nigga',
+  'faggot',
+  'slut',
+  'whore',
+];
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -32,22 +60,30 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
-async function readEntries(kv: Env['LEADERBOARD_KV']): Promise<LeaderboardEntry[]> {
-  const raw = await kv.get(KV_KEY);
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 function htmlResponse(html: string): Response {
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
+}
+
+export function sanitizeName(raw: unknown): string {
+  if (typeof raw !== 'string') return 'Player';
+  const stripped = raw
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[^\p{L}\p{N} _-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+
+  if (!stripped) return 'Player';
+
+  const lower = stripped.toLowerCase();
+  if (BLOCKED_WORDS.some((w) => lower.includes(w))) {
+    return 'Player';
+  }
+  return stripped;
 }
 
 const PRIVACY_HTML = `<!doctype html>
@@ -80,6 +116,17 @@ const SUPPORT_HTML = `<!doctype html>
 <p>Report bugs or request help on <a href="https://github.com/Shikibashi/fruit-box-for-ren/issues">GitHub Issues</a>.</p>
 </body></html>`;
 
+async function readTopEntries(kv: Env['LEADERBOARD_KV']): Promise<LeaderboardEntry[]> {
+  const list = await kv.list({ prefix: ENTRY_PREFIX, limit: 1000 });
+  const entries: LeaderboardEntry[] = [];
+  for (const key of list.keys) {
+    if (key.metadata && typeof key.metadata.score === 'number') {
+      entries.push(key.metadata);
+    }
+  }
+  return entries.sort((a, b) => b.score - a.score).slice(0, 20);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -90,6 +137,15 @@ export default {
     if (url.pathname === '/support') {
       return htmlResponse(SUPPORT_HTML);
     }
+    if (url.pathname === '/app-ads.txt') {
+      const body =
+        env.APP_ADS_TXT?.trim() ||
+        '# Replace with your Google AdMob publisher line:\n# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0\n';
+      return new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    }
 
     if (url.pathname === '/api/leaderboard') {
       if (request.method === 'OPTIONS') {
@@ -97,35 +153,46 @@ export default {
       }
 
       if (request.method === 'GET') {
-        const entries = await readEntries(env.LEADERBOARD_KV);
+        const entries = await readTopEntries(env.LEADERBOARD_KV);
         return jsonResponse({ entries });
       }
 
       if (request.method === 'POST') {
         try {
+          const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+          const rlKey = `${RATE_LIMIT_PREFIX}${ip}`;
+          const lastRaw = await env.LEADERBOARD_KV.get(rlKey);
+          const now = Date.now();
+          if (lastRaw && now - Number(lastRaw) < RATE_LIMIT_MS) {
+            return jsonResponse({ error: 'Rate limit exceeded. Try again shortly.' }, 429);
+          }
+
           const body = (await request.json()) as { name?: unknown; score?: unknown };
-          const score = typeof body.score === 'number' ? Math.floor(body.score) : 0;
-          if (!Number.isFinite(score) || score < 1 || score > 170) {
+          if (
+            typeof body.score !== 'number' ||
+            !Number.isInteger(body.score) ||
+            body.score < 1 ||
+            body.score > 170
+          ) {
             return jsonResponse({ error: 'Invalid score' }, 400);
           }
 
-          const rawName = typeof body.name === 'string' ? body.name.trim() : '';
-          const name = rawName.slice(0, 16) || 'Ren';
-
+          const name = sanitizeName(body.name);
+          const id = `${now}-${Math.random().toString(36).slice(2, 8)}`;
           const entry: LeaderboardEntry = {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            id,
             name,
-            score,
-            date: new Date().toISOString().slice(0, 10),
+            score: body.score,
+            date: new Date(now).toISOString().slice(0, 10),
           };
 
-          const existing = await readEntries(env.LEADERBOARD_KV);
-          const next = [...existing, entry]
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 20);
+          await Promise.all([
+            env.LEADERBOARD_KV.put(`${ENTRY_PREFIX}${id}`, '1', { metadata: entry }),
+            env.LEADERBOARD_KV.put(rlKey, String(now), { expirationTtl: 60 }),
+          ]);
 
-          await env.LEADERBOARD_KV.put(KV_KEY, JSON.stringify(next));
-          return jsonResponse({ entries: next });
+          const entries = await readTopEntries(env.LEADERBOARD_KV);
+          return jsonResponse({ entries });
         } catch {
           return jsonResponse({ error: 'Invalid request body' }, 400);
         }
