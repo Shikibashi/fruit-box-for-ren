@@ -36,32 +36,46 @@ Playable right now on your phone at **[https://plumblines.uk](https://plumblines
 
 ---
 
-## Part 2: Submitting to the Apple App Store (No Mac Required)
-
-You can build and submit the iOS `.ipa` from any OS (Windows, Linux, or macOS) using **Expo EAS Build**:
+## Part 2: Submitting to the Apple App Store
 
 1. **Enroll in the Apple Developer Program**
    - Sign up at [https://developer.apple.com/programs/](https://developer.apple.com/programs/) (\$99/year).
-2. **Create an Expo Account**
-   - Sign up at [https://expo.dev](https://expo.dev).
-3. **Create the App in App Store Connect**
+2. **Create the App in App Store Connect**
    - Go to [https://appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **My Apps → + → New App**.
    - Set the **Bundle ID** to match `expo.ios.bundleIdentifier` in [app.json](app.json) (currently `com.ren.fruitbox` — change it to something unique like `com.ren.fruitboxgame` if needed).
-4. **Log In & Build the Production `.ipa`**
-   ```bash
-   npx eas-cli@latest login
-   npx eas-cli@latest build --platform ios --profile production
+
+### Option A: Build & Submit Locally with Xcode (Mac mini)
+
+1. Install **Xcode** from the Mac App Store and **CocoaPods** (`brew install cocoapods` or `sudo gem install cocoapods`).
+2. Create a `.env` file in the project root with your production AdMob Banner ID:
+   ```env
+   EXPO_PUBLIC_ADMOB_IOS_BANNER_ID=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
    ```
-   - EAS will automatically handle your Apple distribution certificate, provisioning profile, and cloud Xcode build.
-5. **Submit to App Store Connect**
+3. Generate the native iOS project and test on iOS Simulator or a plugged-in iPhone:
    ```bash
-   npx eas-cli@latest submit --platform ios --profile production
+   npm install
+   npx expo prebuild --platform ios
+   npx expo run:ios
    ```
-6. **Complete App Store Review Info**
-   - In App Store Connect, add your screenshots, description, and **App Privacy** disclosures:
-     - Declare **Advertising Data** / **Device ID** (used by Google AdMob).
-     - The iOS **App Tracking Transparency (ATT)** permission prompt is already wired up via `expo-tracking-transparency`.
-   - Click **Submit for Review**.
+4. Open `ios/FruitBox.xcworkspace` in **Xcode**:
+   - Select your Apple Developer Team under **Signing & Capabilities**.
+   - Choose **Any iOS Device (arm64)** as the build target.
+   - Click **Product → Archive**, then **Distribute App → App Store Connect**.
+
+### Option B: Cloud Build via Expo EAS
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest submit --platform ios --profile production
+```
+
+### Final Step: App Store Review Info
+
+- In App Store Connect, add your screenshots, description, and **App Privacy** disclosures:
+  - Declare **Advertising Data** / **Device ID** (used by Google AdMob).
+  - The iOS **App Tracking Transparency (ATT)** permission prompt is already wired up via `expo-tracking-transparency`.
+- Click **Submit for Review**.
 
 ---
 
