@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Platform } from 'react-native';
 import {
   AppleCellData,
   GAME_DURATION_SECONDS,
@@ -10,7 +11,6 @@ import {
   clearCells,
   evaluateSelection,
   generateBoard,
-  transposeBoard,
 } from '../domain/fruitBox';
 import { fetchLiveLeaderboard, postLiveScore } from '../data/leaderboardApi';
 import {
@@ -104,13 +104,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    const { cols, rows } = getDimensions(settings.orientationMode);
+    const effectiveOrientation =
+      Platform.OS === 'web' ? get().orientationMode : settings.orientationMode;
+    const { cols, rows } = getDimensions(effectiveOrientation);
     set({
       highScore: mergedHighScore,
       lightColors: settings.lightColors,
       hapticsEnabled: settings.hapticsEnabled,
       bgmEnabled: settings.bgmEnabled,
-      orientationMode: settings.orientationMode,
+      orientationMode: effectiveOrientation,
       themeMode: settings.themeMode,
       leaderboard,
       cols,

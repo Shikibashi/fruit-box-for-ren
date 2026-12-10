@@ -118,26 +118,73 @@ describe('fruitBox domain', () => {
 });
 
 describe('getDisplayPosition & getSelectedCellIds orientation equivalence', () => {
-  it('preserves all rectangular selections between landscape and portrait views', () => {
-    const cells = generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS);
+  function assertAllRectanglesEquivalent(cells: ReturnType<typeof generateBoard>) {
     const cellSize = 20;
     const layout = { cellSize, offsetX: 0, offsetY: 0 };
+    let rectCount = 0;
 
-    // Test a sample of rectangles in landscape (17x10) and their transposed equivalents in portrait (10x17)
-    const landscapeIds = getSelectedCellIds(
-      cells,
-      { startX: 1 * cellSize + 5, startY: 2 * cellSize + 5, endX: 4 * cellSize - 5, endY: 5 * cellSize - 5 },
-      layout,
-      'landscape'
-    );
-    const portraitIds = getSelectedCellIds(
-      cells,
-      { startX: 2 * cellSize + 5, startY: 1 * cellSize + 5, endX: 5 * cellSize - 5, endY: 4 * cellSize - 5 },
-      layout,
-      'portrait'
-    );
+    for (let r1 = 0; r1 < LANDSCAPE_ROWS; r1++) {
+      for (let r2 = r1; r2 < LANDSCAPE_ROWS; r2++) {
+        for (let c1 = 0; c1 < LANDSCAPE_COLS; c1++) {
+          for (let c2 = c1; c2 < LANDSCAPE_COLS; c2++) {
+            rectCount++;
+            const landscapeIds = getSelectedCellIds(
+              cells,
+              {
+                startX: c1 * cellSize + 5,
+                startY: r1 * cellSize + 5,
+                endX: (c2 + 1) * cellSize - 5,
+                endY: (r2 + 1) * cellSize - 5,
+              },
+              layout,
+              'landscape'
+            );
+            const portraitIds = getSelectedCellIds(
+              cells,
+              {
+                startX: r1 * cellSize + 5,
+                startY: c1 * cellSize + 5,
+                endX: (r2 + 1) * cellSize - 5,
+                endY: (c2 + 1) * cellSize - 5,
+              },
+              layout,
+              'portrait'
+            );
+            expect(portraitIds).toEqual(landscapeIds);
 
-    expect(landscapeIds.length).toBe(9);
-    expect(portraitIds).toEqual(landscapeIds);
+            const evalL = evaluateSelection(cells, landscapeIds);
+            const evalP = evaluateSelection(cells, portraitIds);
+            expect(evalP).toEqual(evalL);
+
+            const clearL = clearCells(cells, landscapeIds);
+            const clearP = clearCells(cells, portraitIds);
+            expect(clearP.pointsEarned).toBe(clearL.pointsEarned);
+          }
+        }
+      }
+    }
+    expect(rectCount).toBe(8415);
+  }
+
+  it('exhaustively preserves all 8,415 rectangular regions, sums, validity, and scoring', () => {
+    let seed = 42;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    const cells = generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS, rng);
+    assertAllRectanglesEquivalent(cells);
+  });
+
+  it('exhaustively preserves all 8,415 rectangular regions on a partially cleared board', () => {
+    let seed = 1337;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    const cells = generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS, rng).map((c, idx) =>
+      idx % 3 === 0 ? { ...c, cleared: true } : c
+    );
+    assertAllRectanglesEquivalent(cells);
   });
 });

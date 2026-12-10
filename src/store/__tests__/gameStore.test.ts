@@ -79,28 +79,49 @@ describe('useGameStore', () => {
 });
 
 describe('useGameStore orientation switching', () => {
-  it('preserves canonical 17x10 cell IDs, values, cleared state, score, and timeLeft across repeated rotations', () => {
-    const store = useGameStore.getState();
-    store.startGame();
-    const initialCells = useGameStore.getState().cells;
-    expect(initialCells).toHaveLength(170);
+  it('clears apples via commitSelection and preserves canonical state across repeated rotations', () => {
+    useGameStore.getState().startGame();
+    const cells = useGameStore.getState().cells;
+    expect(cells).toHaveLength(170);
 
-    // Clear first two cells
-    useGameStore.setState({ score: 5, timeLeft: 99 });
-    const snapshot = initialCells.map((c) => ({ id: c.id, value: c.value, cleared: c.cleared }));
+    // Find any valid pair summing to 10 and commit it
+    let pairIds: string[] = [];
+    for (let i = 0; i < cells.length && pairIds.length === 0; i++) {
+      for (let k = i + 1; k < cells.length; k++) {
+        if (cells[i].value + cells[k].value === 10) {
+          pairIds = [cells[i].id, cells[k].id];
+          break;
+        }
+      }
+    }
+    expect(pairIds).toHaveLength(2);
+    expect(useGameStore.getState().commitSelection(pairIds)).toBe(true);
 
-    useGameStore.getState().setOrientationMode('portrait');
-    let state = useGameStore.getState();
-    expect(state.cols).toBe(10);
-    expect(state.rows).toBe(17);
-    expect(state.score).toBe(5);
-    expect(state.timeLeft).toBe(99);
-    expect(state.cells.map((c) => ({ id: c.id, value: c.value, cleared: c.cleared }))).toEqual(snapshot);
+    const afterClear = useGameStore.getState();
+    expect(afterClear.score).toBe(2);
+    const savedEnd = afterClear.timeLeft;
+    const snapshot = afterClear.cells.map((c) => ({
+      id: c.id,
+      row: c.row,
+      col: c.col,
+      value: c.value,
+      cleared: c.cleared,
+    }));
 
-    useGameStore.getState().setOrientationMode('landscape');
-    state = useGameStore.getState();
-    expect(state.cols).toBe(17);
-    expect(state.rows).toBe(10);
-    expect(state.cells.map((c) => ({ id: c.id, value: c.value, cleared: c.cleared }))).toEqual(snapshot);
+    for (const [mode, expectedCols, expectedRows] of [
+      ['portrait', 10, 17],
+      ['landscape', 17, 10],
+      ['portrait', 10, 17],
+    ] as const) {
+      useGameStore.getState().setOrientationMode(mode);
+      const st = useGameStore.getState();
+      expect(st.cols).toBe(expectedCols);
+      expect(st.rows).toBe(expectedRows);
+      expect(st.score).toBe(2);
+      expect(st.timeLeft).toBe(savedEnd);
+      expect(
+        st.cells.map((c) => ({ id: c.id, row: c.row, col: c.col, value: c.value, cleared: c.cleared }))
+      ).toEqual(snapshot);
+    }
   });
 });

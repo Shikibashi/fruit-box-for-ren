@@ -191,14 +191,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
               <Text style={styles.hudButtonText}>{theme.isDark ? '☀️' : '🌙'}</Text>
             </Pressable>
 
-            <Pressable
-              style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
-              onPress={handleToggleOrientation}
-            >
-              <Text style={styles.hudButtonText}>
-                {orientationMode === 'portrait' ? '10×17' : '17×10'}
-              </Text>
-            </Pressable>
+            {Platform.OS !== 'web' && (
+              <Pressable
+                style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
+                onPress={handleToggleOrientation}
+              >
+                <Text style={styles.hudButtonText}>
+                  {orientationMode === 'portrait' ? '10×17' : '17×10'}
+                </Text>
+              </Pressable>
+            )}
           </View>
         </View>
 
