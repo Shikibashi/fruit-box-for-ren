@@ -35,8 +35,15 @@ export interface SelectionEvaluation {
 }
 
 /**
- * Generates a Fruit Box board of `cols * rows` apples with values 1–9,
- * ensuring the total sum of all apples is divisible by 10.
+ * Generates a Fruit Box board exactly the way the original gamesaien.com
+ * Fruit Box does (verified from its game script):
+ *  - every apple is an independent uniform roll of 1–9,
+ *  - the final apple is set to `10 - (sum % 10)` so the board total is a
+ *    multiple of 10,
+ *  - if that would make the final apple a 10, the whole board is re-rolled.
+ *
+ * Nothing guarantees how many combinations exist or that the board can be
+ * fully cleared — that comes purely from the randomness, as in the original.
  */
 export function generateBoard(
   cols: number,
@@ -44,40 +51,24 @@ export function generateBoard(
   rng: () => number = Math.random
 ): AppleCellData[] {
   const total = cols * rows;
-  const values: number[] = [];
-  let sum = 0;
+  let values: number[] = [];
 
-  for (let i = 0; i < total; i++) {
-    const val = Math.floor(rng() * 9) + 1;
-    values.push(val);
-    sum += val;
-  }
-
-  const remainder = sum % TARGET_SUM;
-  if (remainder !== 0 && total >= 2) {
-    const lastIdx = total - 1;
-    const prevIdx = total - 2;
-    let lastVal = values[lastIdx];
-
-    if (lastVal === remainder) {
-      // Shift previous cell by ±1 so lastVal !== remainder
-      if (values[prevIdx] < 9) {
-        values[prevIdx] += 1;
-        sum += 1;
-      } else {
-        values[prevIdx] -= 1;
-        sum -= 1;
-      }
+  while (true) {
+    values = [];
+    let sum = 0;
+    for (let i = 0; i < total - 1; i++) {
+      const val = Math.floor(rng() * 9) + 1;
+      values.push(val);
+      sum += val;
     }
-
-    const newRemainder = sum % TARGET_SUM;
-    if (newRemainder !== 0) {
-      if (lastVal > newRemainder) {
-        lastVal -= newRemainder;
-      } else {
-        lastVal += TARGET_SUM - newRemainder;
-      }
-      values[lastIdx] = lastVal;
+    if (total < 2) {
+      values.push(Math.floor(rng() * 9) + 1);
+      break;
+    }
+    const last = TARGET_SUM - (sum % TARGET_SUM);
+    if (last !== TARGET_SUM) {
+      values.push(last);
+      break;
     }
   }
 

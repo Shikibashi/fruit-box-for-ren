@@ -1,19 +1,41 @@
-import { useCallback, useEffect } from 'react';
-import { useAudioPlayer } from 'expo-audio';
+import { useEffect, useRef } from 'react';
+import { useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
 import type { GamePhase } from '../../store/gameStore';
 
-const bgmSource = require('../../../assets/bgm.wav');
-const popSource = require('../../../assets/pop.wav');
+const bgmSource = require('../../../assets/bgm.m4a');
 
-export function useGameAudio(phase: GamePhase, bgmEnabled: boolean) {
+/** Silence between BGM plays (track is ~2 min, longer than a full game). */
+const BGM_GAP_MS = 3_000;
+
+/** expo-audio players are mutable native objects; assignment is the documented API. */
+function configureBgm(player: AudioPlayer) {
+  player.loop = false;
+  player.volume = 0.4;
+}
+
+/**
+ * Background music only — no sound effects on combinations.
+ * The track plays once, rests for BGM_GAP_MS, then plays again.
+ */
+export function useGameAudio(phase: GamePhase, soundEnabled: boolean) {
   const bgmPlayer = useAudioPlayer(bgmSource);
-  const popPlayer = useAudioPlayer(popSource);
+  const status = useAudioPlayerStatus(bgmPlayer);
+  const gapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const active = phase === 'playing' && soundEnabled;
+
+  const clearGap = () => {
+    if (gapTimerRef.current) {
+      clearTimeout(gapTimerRef.current);
+      gapTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
+    clearGap();
     try {
-      bgmPlayer.loop = true;
-      bgmPlayer.volume = 0.45;
-      if (phase === 'playing' && bgmEnabled) {
+      configureBgm(bgmPlayer);
+      if (active) {
+        void bgmPlayer.seekTo(0);
         bgmPlayer.play();
       } else {
         bgmPlayer.pause();
@@ -21,17 +43,20 @@ export function useGameAudio(phase: GamePhase, bgmEnabled: boolean) {
     } catch {
       // Ignore autoplay / audio context errors before user interaction
     }
-  }, [bgmPlayer, phase, bgmEnabled]);
+    return clearGap;
+  }, [bgmPlayer, active]);
 
-  const playPop = useCallback(() => {
-    if (!bgmEnabled) return;
-    try {
-      void popPlayer.seekTo(0);
-      popPlayer.play();
-    } catch {
-      // Ignore audio playback errors
-    }
-  }, [popPlayer, bgmEnabled]);
-
-  return { playPop };
+  useEffect(() => {
+    if (!status.didJustFinish || !active) return;
+    clearGap();
+    gapTimerRef.current = setTimeout(() => {
+      gapTimerRef.current = null;
+      try {
+        void bgmPlayer.seekTo(0);
+        bgmPlayer.play();
+      } catch {
+        // ignore
+      }
+    }, BGM_GAP_MS);
+  }, [status.didJustFinish, active, bgmPlayer]);
 }

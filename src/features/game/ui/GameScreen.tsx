@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  AppState,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useGameStore } from '../../../store/gameStore';
@@ -56,16 +64,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
     void refreshLeaderboard();
   };
 
-  const { playPop } = useGameAudio(phase, bgmEnabled);
+  useGameAudio(phase, bgmEnabled);
   useStoreReview(phase);
 
-  const handleCommitSelection = (selectedIds: string[]) => {
-    const cleared = commitSelection(selectedIds);
-    if (cleared) {
-      playPop();
-    }
-    return cleared;
-  };
+  const { width: winW, height: winH } = useWindowDimensions();
+  const isLandscapeScreen = winW > winH;
+
+  // Web can't lock orientation, so follow the device when it is rotated.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    setOrientationMode(isLandscapeScreen ? 'landscape' : 'portrait');
+  }, [isLandscapeScreen, setOrientationMode]);
+
+  const handleCommitSelection = (selectedIds: string[]) => commitSelection(selectedIds);
 
   useEffect(() => {
     void hydrate();
@@ -111,13 +122,53 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
     setOrientationMode(orientationMode === 'portrait' ? 'landscape' : 'portrait');
   };
 
+  const bottomBar = (
+        <View style={[styles.bottomBar, isLandscapeScreen && styles.bottomBarLandscape]}>
+          <Pressable
+            style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}
+            onPress={() => resetGame()}
+          >
+            <Text style={styles.resetButtonText}>{t.reset}</Text>
+          </Pressable>
+
+          <View style={[styles.togglesGroup, isLandscapeScreen && styles.togglesLandscape]}>
+            <Pressable
+              style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
+              onPress={toggleLightColors}
+            >
+              <View style={[styles.checkbox, lightColors && styles.checkboxChecked]}>
+                {lightColors && <Text style={styles.checkmark}>✓</Text>}
+              </View>
+              <Text style={styles.checkboxLabel}>{t.lightColors}</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
+              onPress={toggleBgm}
+            >
+              <View style={[styles.checkbox, bgmEnabled && styles.checkboxChecked]}>
+                {bgmEnabled && <Text style={styles.checkmark}>✓</Text>}
+              </View>
+              <Text style={styles.checkboxLabel}>{t.bgm}</Text>
+            </Pressable>
+          </View>
+        </View>
+  );
+
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.frameBg }]}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      <View style={[styles.frame, { backgroundColor: theme.frameBg }]}>
-        <View style={styles.hud}>
+      <View
+        style={[
+          styles.frame,
+          isLandscapeScreen && styles.frameLandscape,
+          { backgroundColor: theme.frameBg },
+        ]}
+      >
+        <View style={isLandscapeScreen ? styles.sidePanel : styles.contents}>
+        <View style={[styles.hud, isLandscapeScreen && styles.hudLandscape]}>
           <View style={styles.scoreGroup}>
             <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>
               <Text style={[styles.scoreLabel, { color: theme.pillLabel }]}>{t.score}</Text>
@@ -150,7 +201,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           </View>
         </View>
 
-        <TimerBar timeLeft={timeLeft} theme={theme} />
+        {!isLandscapeScreen && <TimerBar timeLeft={timeLeft} theme={theme} />}
+        {isLandscapeScreen && bottomBar}
+        </View>
+
+        <View style={styles.contents}>
+        {isLandscapeScreen && <TimerBar timeLeft={timeLeft} theme={theme} />}
 
         <View style={[styles.boardWrapper, { backgroundColor: theme.boardBg }]}>
           <GameBoard
@@ -198,35 +254,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           )}
         </View>
 
-        <View style={styles.bottomBar}>
-          <Pressable
-            style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}
-            onPress={() => resetGame()}
-          >
-            <Text style={styles.resetButtonText}>{t.reset}</Text>
-          </Pressable>
-
-          <View style={styles.togglesGroup}>
-            <Pressable
-              style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
-              onPress={toggleLightColors}
-            >
-              <View style={[styles.checkbox, lightColors && styles.checkboxChecked]}>
-                {lightColors && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-              <Text style={styles.checkboxLabel}>{t.lightColors}</Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
-              onPress={toggleBgm}
-            >
-              <View style={[styles.checkbox, bgmEnabled && styles.checkboxChecked]}>
-                {bgmEnabled && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-              <Text style={styles.checkboxLabel}>{t.bgm}</Text>
-            </Pressable>
-          </View>
+        {!isLandscapeScreen && bottomBar}
         </View>
       </View>
 
@@ -250,6 +278,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingTop: 4,
     paddingBottom: 6,
+  },
+  frameLandscape: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  contents: {
+    flex: 1,
+  },
+  sidePanel: {
+    width: 170,
+    justifyContent: 'space-between',
+  },
+  hudLandscape: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  bottomBarLandscape: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 6,
+  },
+  togglesLandscape: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 2,
   },
   hud: {
     flexDirection: 'row',
