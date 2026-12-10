@@ -69,6 +69,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
 
   const { width: winW, height: winH } = useWindowDimensions();
   const isLandscapeScreen = winW > winH;
+  const isRotatedWebLandscape =
+    Platform.OS === 'web' && orientationMode === 'landscape' && winW < winH;
+  const isLandscapeLayout = isLandscapeScreen || isRotatedWebLandscape;
 
   // Web can't lock orientation, so follow the device when it is rotated.
   useEffect(() => {
@@ -131,7 +134,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
             <Text style={styles.resetButtonText}>{t.reset}</Text>
           </Pressable>
 
-          <View style={[styles.togglesGroup, isLandscapeScreen && styles.togglesLandscape]}>
+          <View style={[styles.togglesGroup, isLandscapeLayout && styles.togglesLandscape]}>
             <Pressable
               style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
               onPress={toggleLightColors}
@@ -163,12 +166,20 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
       <View
         style={[
           styles.frame,
-          isLandscapeScreen && styles.frameLandscape,
+          isLandscapeLayout && styles.frameLandscape,
+          isRotatedWebLandscape && {
+            position: 'absolute',
+            width: winH,
+            height: winW,
+            left: (winW - winH) / 2,
+            top: (winH - winW) / 2,
+            transform: [{ rotate: '90deg' }],
+          },
           { backgroundColor: theme.frameBg },
         ]}
       >
-        <View style={isLandscapeScreen ? styles.sidePanel : undefined}>
-        <View style={[styles.hud, isLandscapeScreen && styles.hudLandscape]}>
+        <View style={isLandscapeLayout ? styles.sidePanel : undefined}>
+        <View style={[styles.hud, isLandscapeLayout && styles.hudLandscape]}>
           <View style={styles.scoreGroup}>
             <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>
               <Text style={[styles.scoreLabel, { color: theme.pillLabel }]}>{t.score}</Text>
@@ -201,12 +212,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           </View>
         </View>
 
-        {!isLandscapeScreen && <TimerBar timeLeft={timeLeft} theme={theme} />}
-        {isLandscapeScreen && bottomBar}
+        {!isLandscapeLayout && <TimerBar timeLeft={timeLeft} theme={theme} />}
+        {isLandscapeLayout && bottomBar}
         </View>
 
         <View style={styles.contents}>
-        {isLandscapeScreen && <TimerBar timeLeft={timeLeft} theme={theme} />}
+        {isLandscapeLayout && <TimerBar timeLeft={timeLeft} theme={theme} />}
 
         <View style={[styles.boardWrapper, { backgroundColor: theme.boardBg }]}>
           <GameBoard
@@ -216,6 +227,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
             lightColors={lightColors}
             hapticsEnabled={hapticsEnabled}
             disabled={phase !== 'playing'}
+            rotated90={isRotatedWebLandscape}
             onCommitSelection={handleCommitSelection}
           />
 
@@ -254,7 +266,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           )}
         </View>
 
-        {!isLandscapeScreen && bottomBar}
+        {!isLandscapeLayout && bottomBar}
         </View>
       </View>
 

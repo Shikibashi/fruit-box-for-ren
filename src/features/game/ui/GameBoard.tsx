@@ -25,6 +25,7 @@ interface GameBoardProps {
   lightColors: boolean;
   hapticsEnabled: boolean;
   disabled: boolean;
+  rotated90?: boolean;
   onCommitSelection: (selectedIds: string[]) => boolean;
 }
 
@@ -39,13 +40,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   lightColors,
   hapticsEnabled,
   disabled,
+  rotated90 = false,
   onCommitSelection,
 }) => {
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const containerRef = useRef<React.ComponentRef<typeof View>>(null);
-  const originRef = useRef({ x: 0, y: 0 });
+  const originRef = useRef({ x: 0, y: 0, right: 0 });
 
   const rectLeft = useRef(new Animated.Value(0)).current;
   const rectTop = useRef(new Animated.Value(0)).current;
@@ -81,6 +83,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     rows,
     layout,
     disabled,
+    rotated90,
     hapticsEnabled,
     onCommitSelection,
   });
@@ -90,13 +93,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     rows,
     layout,
     disabled,
+    rotated90,
     hapticsEnabled,
     onCommitSelection,
   };
 
   const measureOrigin = useCallback(() => {
     const node = containerRef.current as unknown as {
-      getBoundingClientRect?: () => { left: number; top: number };
+      getBoundingClientRect?: () => { left: number; top: number; right: number };
       measureInWindow?: (cb: (x: number, y: number) => void) => void;
     } | null;
 
@@ -104,13 +108,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     if (Platform.OS === 'web' && typeof node.getBoundingClientRect === 'function') {
       const rect = node.getBoundingClientRect();
       if (Number.isFinite(rect.left) && Number.isFinite(rect.top)) {
-        originRef.current = { x: rect.left, y: rect.top };
+        originRef.current = { x: rect.left, y: rect.top, right: rect.right };
         return;
       }
     }
     node.measureInWindow?.((x, y) => {
       if (Number.isFinite(x) && Number.isFinite(y)) {
-        originRef.current = { x, y };
+        originRef.current = { x, y, right: x };
       }
     });
   }, []);
@@ -139,8 +143,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         evt.nativeEvent.pageY ??
         (gestureState.moveY !== 0 ? gestureState.moveY : gestureState.y0);
 
-      const rawX = pageX - originRef.current.x;
-      const rawY = pageY - originRef.current.y;
+      const rawX = stateRef.current.rotated90
+        ? pageY - originRef.current.y
+        : pageX - originRef.current.x;
+      const rawY = stateRef.current.rotated90
+        ? originRef.current.right - pageX
+        : pageY - originRef.current.y;
 
       const { layout: curLayout, cols: c, rows: r } = stateRef.current;
       if (curLayout.cellSize <= 0) {
