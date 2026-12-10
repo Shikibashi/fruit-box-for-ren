@@ -1,5 +1,4 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import type React from 'react';
 
 interface AdBannerProps {
   visible: boolean;
@@ -7,14 +6,5 @@ interface AdBannerProps {
   backgroundColor?: string;
 }
 
-export const AdBanner: React.FC<AdBannerProps> = ({ backgroundColor = '#00C24E' }) => {
-  return <View style={[styles.container, { backgroundColor }]} />;
-};
-
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    minHeight: 60,
-    backgroundColor: '#00C24E',
-  },
-});
+/** No ads on web — render nothing so the board gets the full screen height. */
+export const AdBanner: React.FC<AdBannerProps> = () => null;
