@@ -167,7 +167,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           { backgroundColor: theme.frameBg },
         ]}
       >
-        <View style={isLandscapeScreen ? styles.sidePanel : styles.contents}>
+        <View style={isLandscapeScreen ? styles.sidePanel : undefined}>
         <View style={[styles.hud, isLandscapeScreen && styles.hudLandscape]}>
           <View style={styles.scoreGroup}>
             <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>

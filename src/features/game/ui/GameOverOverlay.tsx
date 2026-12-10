@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getStrings } from '../../../i18n/strings';
 import type { ThemeColors } from '../../../theme/colors';
 
@@ -86,7 +86,7 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
   };
 
   return (
-    <View style={styles.backdrop}>
+    <ScrollView style={styles.backdrop} contentContainerStyle={styles.scrollContent}>
       <View
         style={[
           styles.card,
@@ -174,7 +174,7 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
           </Pressable>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -186,10 +186,13 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: 'rgba(62, 39, 35, 0.5)',
+    zIndex: 20,
+  },
+  scrollContent: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    zIndex: 20,
+    padding: 16,
   },
   card: {
     width: '100%',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getStrings } from '../../../i18n/strings';
 import type { ThemeColors } from '../../../theme/colors';
 
@@ -22,9 +22,9 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 }) => {
   const t = getStrings();
   return (
-    <View style={[styles.container, { backgroundColor: theme.titleBg }]}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.titleBg }]} contentContainerStyle={styles.scrollContent}>
       <View style={styles.titleRow}>
-        <Text style={[styles.titleWord, { color: theme.accentOrange }]}>Ren's </Text>
+        <Text style={[styles.titleWord, { color: theme.accentOrange }]}>Ren&apos;s </Text>
         <Text style={[styles.titleWord, { color: theme.accentGreen }]}>Apple Game</Text>
       </View>
 
@@ -84,7 +84,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           <Text style={styles.privacyText}>{t.privacyOptions}</Text>
         </Pressable>
       )}
-    </View>
+    </ScrollView>
   );
 };
 
@@ -96,10 +96,13 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: '#EEF9EA',
+    zIndex: 20,
+  },
+  scrollContent: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    zIndex: 20,
+    padding: 16,
   },
   titleRow: {
     flexDirection: 'row',
