@@ -54,10 +54,10 @@ describe('fruitBox domain', () => {
     const cells = generateBoard(4, 4);
     const layout = { cellSize: 40, offsetX: 10, offsetY: 20 };
 
-    const tlToBr = getSelectedCellIds(cells, { startX: 25, startY: 35, endX: 75, endY: 85 }, layout);
-    const brToTl = getSelectedCellIds(cells, { startX: 75, startY: 85, endX: 25, endY: 35 }, layout);
-    const trToBl = getSelectedCellIds(cells, { startX: 75, startY: 35, endX: 25, endY: 85 }, layout);
-    const blToTr = getSelectedCellIds(cells, { startX: 25, startY: 85, endX: 75, endY: 35 }, layout);
+    const tlToBr = getSelectedCellIds(cells, { startX: 25, startY: 35, endX: 75, endY: 85 }, layout, 'landscape');
+    const brToTl = getSelectedCellIds(cells, { startX: 75, startY: 85, endX: 25, endY: 35 }, layout, 'landscape');
+    const trToBl = getSelectedCellIds(cells, { startX: 75, startY: 35, endX: 25, endY: 85 }, layout, 'landscape');
+    const blToTr = getSelectedCellIds(cells, { startX: 25, startY: 85, endX: 75, endY: 35 }, layout, 'landscape');
 
     expect(tlToBr).toEqual(['0-0', '0-1', '1-0', '1-1']);
     expect(brToTl).toEqual(tlToBr);
@@ -71,7 +71,7 @@ describe('fruitBox domain', () => {
 
     const layout = { cellSize: 40, offsetX: 0, offsetY: 0 };
     // Exact center of (0,0) is (20,20), (1,1) is (60,60)
-    const selected = getSelectedCellIds(cells, { startX: 20, startY: 20, endX: 60, endY: 60 }, layout);
+    const selected = getSelectedCellIds(cells, { startX: 20, startY: 20, endX: 60, endY: 60 }, layout, 'landscape');
     expect(selected).toEqual(['0-1', '1-0', '1-1']);
   });
 

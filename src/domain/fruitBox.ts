@@ -135,7 +135,7 @@ export function getSelectedCellIds(
   cells: AppleCellData[],
   rect: SelectionRect,
   layout: BoardLayout,
-  orientation: OrientationMode = 'landscape'
+  orientation: OrientationMode
 ): string[] {
   const minX = Math.min(rect.startX, rect.endX);
   const maxX = Math.max(rect.startX, rect.endX);

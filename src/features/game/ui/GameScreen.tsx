@@ -23,6 +23,8 @@ import { LeaderboardOverlay } from './LeaderboardOverlay';
 import { TimerBar } from './TimerBar';
 import { TitleOverlay } from './TitleOverlay';
 
+const RAIL_WIDTH = 68;
+
 interface GameScreenProps {
   adConsent: AdMobConsentState;
 }
@@ -123,8 +125,41 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
     setOrientationMode(orientationMode === 'portrait' ? 'landscape' : 'portrait');
   };
 
+  const themeButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Toggle Dark Mode"
+      style={({ pressed }) => [
+        styles.hudButton,
+        isLandscapeLayout && styles.railButton,
+        pressed && styles.pressed,
+      ]}
+      onPress={() => toggleThemeMode(theme.isDark)}
+    >
+      <Text style={styles.hudButtonText}>{theme.isDark ? '☀️' : '🌙'}</Text>
+    </Pressable>
+  );
+
+  const orientationButton =
+    Platform.OS !== 'web' ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Toggle board orientation"
+        style={({ pressed }) => [
+          styles.hudButton,
+          isLandscapeLayout && styles.railButton,
+          pressed && styles.pressed,
+        ]}
+        onPress={handleToggleOrientation}
+      >
+        <Text style={styles.hudButtonText}>
+          {orientationMode === 'portrait' ? '10×17' : '17×10'}
+        </Text>
+      </Pressable>
+    ) : null;
+
   const bottomBar = (
-        <View style={[styles.bottomBar, isLandscapeScreen && styles.bottomBarLandscape]}>
+        <View style={styles.bottomBar}>
           <Pressable
             style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}
             onPress={() => resetGame()}
@@ -132,7 +167,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
             <Text style={styles.resetButtonText}>{t.reset}</Text>
           </Pressable>
 
-          <View style={[styles.togglesGroup, isLandscapeLayout && styles.togglesLandscape]}>
+          <View style={styles.togglesGroup}>
             <Pressable
               style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
               onPress={toggleLightColors}
@@ -156,6 +191,83 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
         </View>
   );
 
+  // Landscape phones are width-limited (17 columns), so the HUD collapses
+  // into a narrow rail and every pixel it gives up goes to the board.
+  const railToggle = (
+    label: string,
+    icon: string,
+    checked: boolean,
+    onPress: () => void,
+    testID: string
+  ) => (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.railToggle,
+        checked && styles.railToggleChecked,
+        pressed && styles.pressed,
+      ]}
+      onPress={onPress}
+    >
+      <Text style={styles.railToggleIcon}>{icon}</Text>
+    </Pressable>
+  );
+
+  const landscapeRail = (
+    <View testID="landscape-rail" style={styles.rail}>
+      <View style={styles.railGroup}>
+        <View style={[styles.railPill, { backgroundColor: theme.pillBg }]}>
+          <Text style={[styles.railLabel, { color: theme.pillLabel }]} numberOfLines={1}>
+            {t.score}
+          </Text>
+          <Text
+            testID="score-value"
+            style={[styles.railValue, { color: theme.accentRed }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {score}
+          </Text>
+        </View>
+        <View style={[styles.railPill, { backgroundColor: theme.pillBg }]}>
+          <Text style={[styles.railLabel, { color: theme.pillLabel }]} numberOfLines={1}>
+            {t.best}
+          </Text>
+          <Text
+            style={[styles.railValue, { color: theme.accentRed }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {highScore}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.railGroup}>
+        {themeButton}
+        {orientationButton}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.reset}
+          style={({ pressed }) => [styles.resetButton, styles.railButton, pressed && styles.pressed]}
+          onPress={() => resetGame()}
+        >
+          <Text style={[styles.resetButtonText, styles.railButtonText]} numberOfLines={1}>
+            {t.reset}
+          </Text>
+        </Pressable>
+        <View style={styles.railToggles}>
+          {railToggle(t.lightColors, '🎨', lightColors, toggleLightColors, 'toggle-light-colors')}
+          {railToggle(t.bgm, bgmEnabled ? '🔊' : '🔇', bgmEnabled, toggleBgm, 'toggle-sound')}
+        </View>
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.frameBg }]}
@@ -168,12 +280,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           { backgroundColor: theme.frameBg },
         ]}
       >
-        <View style={isLandscapeLayout ? styles.sidePanel : undefined}>
-        <View style={[styles.hud, isLandscapeLayout && styles.hudLandscape]}>
+        {isLandscapeLayout ? landscapeRail : (
+        <View>
+        <View style={styles.hud}>
           <View style={styles.scoreGroup}>
             <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>
               <Text style={[styles.scoreLabel, { color: theme.pillLabel }]}>{t.score}</Text>
-              <Text style={[styles.scoreValue, { color: theme.accentRed }]}>{score}</Text>
+              <Text testID="score-value" style={[styles.scoreValue, { color: theme.accentRed }]}>{score}</Text>
             </View>
             <View style={[styles.scorePill, { backgroundColor: theme.pillBg }]}>
               <Text style={[styles.scoreLabel, { color: theme.pillLabel }]}>{t.best}</Text>
@@ -182,34 +295,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
           </View>
 
           <View style={styles.actionsGroup}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Toggle Dark Mode"
-              style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
-              onPress={() => toggleThemeMode(theme.isDark)}
-            >
-              <Text style={styles.hudButtonText}>{theme.isDark ? '☀️' : '🌙'}</Text>
-            </Pressable>
-
-            {Platform.OS !== 'web' && (
-              <Pressable
-                style={({ pressed }) => [styles.hudButton, pressed && styles.pressed]}
-                onPress={handleToggleOrientation}
-              >
-                <Text style={styles.hudButtonText}>
-                  {orientationMode === 'portrait' ? '10×17' : '17×10'}
-                </Text>
-              </Pressable>
-            )}
+            {themeButton}
+            {orientationButton}
           </View>
         </View>
 
-        {!isLandscapeLayout && <TimerBar timeLeft={timeLeft} theme={theme} />}
-        {isLandscapeLayout && bottomBar}
+        <TimerBar timeLeft={timeLeft} theme={theme} />
         </View>
+        )}
 
         <View style={styles.contents}>
-        {isLandscapeLayout && <TimerBar timeLeft={timeLeft} theme={theme} />}
+        {isLandscapeLayout && <TimerBar timeLeft={timeLeft} theme={theme} compact />}
 
         <View style={[styles.boardWrapper, { backgroundColor: theme.boardBg }]}>
           <GameBoard
@@ -285,29 +381,67 @@ const styles = StyleSheet.create({
   },
   frameLandscape: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 6,
+    paddingTop: 4,
   },
   contents: {
     flex: 1,
   },
-  sidePanel: {
-    width: 170,
+  rail: {
+    width: RAIL_WIDTH,
     justifyContent: 'space-between',
-  },
-  hudLandscape: {
-    flexDirection: 'column',
     alignItems: 'stretch',
-    gap: 8,
+    paddingVertical: 2,
   },
-  bottomBarLandscape: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
+  railGroup: {
     gap: 6,
+    alignItems: 'stretch',
   },
-  togglesLandscape: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 2,
+  railPill: {
+    borderRadius: 10,
+    paddingVertical: 3,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+  },
+  railLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  railValue: {
+    fontSize: 16,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
+  railButton: {
+    paddingHorizontal: 4,
+    paddingVertical: 5,
+    alignItems: 'center',
+  },
+  railButtonText: {
+    fontSize: 12,
+  },
+  railToggles: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  railToggle: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.12)',
+  },
+  railToggleChecked: {
+    borderColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  railToggleIcon: {
+    fontSize: 14,
   },
   hud: {
     flexDirection: 'row',

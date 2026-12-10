@@ -6,15 +6,16 @@ import type { ThemeColors } from '../../../theme/colors';
 interface TimerBarProps {
   timeLeft: number;
   theme: ThemeColors;
+  compact?: boolean;
 }
 
-export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft, theme }) => {
+export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft, theme, compact = false }) => {
   const ratio = Math.max(0, Math.min(1, timeLeft / GAME_DURATION_SECONDS));
   const barColor =
     ratio > 0.25 ? '#5CC85C' : ratio > 0.125 ? '#FB8C00' : '#E53935';
 
   return (
-    <View style={styles.container}>
+    <View testID="timer-bar" style={[styles.container, compact && styles.compact]}>
       <View
         style={[
           styles.track,
@@ -43,6 +44,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     gap: 10,
+  },
+  compact: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
   track: {
     flex: 1,

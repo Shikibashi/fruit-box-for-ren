@@ -230,10 +230,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   }, []);
 
   useEffect(() => {
-    if (disabled || layout.cellSize <= 0) {
-      clearSelection();
-    }
-  }, [disabled, cols, rows, orientation, layout.cellSize, clearSelection]);
+    clearSelection();
+  }, [
+    disabled,
+    cols,
+    rows,
+    orientation,
+    layout.cellSize,
+    layout.offsetX,
+    layout.offsetY,
+    clearSelection,
+  ]);
 
   const panResponder = useMemo(
     () =>
@@ -316,16 +323,111 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         } as unknown as object)
       : undefined;
 
+  const clampWebPoint = useCallback((clientX: number, clientY: number) => {
+    const { layout: curLayout, cols: c, rows: r } = stateRef.current;
+    const rawX = clientX - originRef.current.x;
+    const rawY = clientY - originRef.current.y;
+    const maxX = curLayout.offsetX + c * curLayout.cellSize;
+    const maxY = curLayout.offsetY + r * curLayout.cellSize;
+    return {
+      x: clamp(rawX, curLayout.offsetX, maxX),
+      y: clamp(rawY, curLayout.offsetY, maxY),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = containerRef.current as unknown as HTMLElement | null;
+    if (!node || typeof node.addEventListener !== 'function') return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (stateRef.current.disabled || stateRef.current.layout.cellSize <= 0) return;
+      // A second finger landing mid-drag must not hijack the active selection.
+      // A primary pointer always starts fresh, so a lost pointerup can never
+      // leave the board stuck.
+      if (
+        activeTouchIdRef.current !== null &&
+        activeTouchIdRef.current !== e.pointerId &&
+        !e.isPrimary
+      ) {
+        return;
+      }
+      e.preventDefault();
+      measureOrigin();
+      activeTouchIdRef.current = e.pointerId;
+      try {
+        node.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore
+      }
+      const pt = clampWebPoint(e.clientX, e.clientY);
+      rectOpacity.setValue(1);
+      flushSelection({ startX: pt.x, startY: pt.y, endX: pt.x, endY: pt.y });
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (stateRef.current.disabled) return;
+      if (activeTouchIdRef.current !== e.pointerId) return;
+      const currentRect = activeRectRef.current;
+      if (!currentRect) return;
+      const pt = clampWebPoint(e.clientX, e.clientY);
+      scheduleSelection({ ...currentRect, endX: pt.x, endY: pt.y });
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (activeTouchIdRef.current !== e.pointerId) return;
+      try {
+        node.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // ignore
+      }
+      const currentRect = activeRectRef.current;
+      if (!stateRef.current.disabled && currentRect) {
+        const pt = clampWebPoint(e.clientX, e.clientY);
+        const finalRect: SelectionRect = { ...currentRect, endX: pt.x, endY: pt.y };
+        const finalIds = getSelectedCellIds(
+          stateRef.current.cells,
+          finalRect,
+          stateRef.current.layout,
+          stateRef.current.orientation
+        );
+        if (finalIds.length > 0) {
+          stateRef.current.onCommitSelection(finalIds);
+        }
+      }
+      clearSelection();
+    };
+
+    const onPointerCancel = (e: PointerEvent) => {
+      if (activeTouchIdRef.current === e.pointerId) {
+        clearSelection();
+      }
+    };
+
+    node.addEventListener('pointerdown', onPointerDown);
+    node.addEventListener('pointermove', onPointerMove);
+    node.addEventListener('pointerup', onPointerUp);
+    node.addEventListener('pointercancel', onPointerCancel);
+    return () => {
+      node.removeEventListener('pointerdown', onPointerDown);
+      node.removeEventListener('pointermove', onPointerMove);
+      node.removeEventListener('pointerup', onPointerUp);
+      node.removeEventListener('pointercancel', onPointerCancel);
+    };
+  }, [clampWebPoint, clearSelection, flushSelection, measureOrigin, rectOpacity, scheduleSelection]);
+
   return (
     <View
       ref={containerRef}
+      testID="game-board"
       style={[styles.container, webContainerStyle]}
       onLayout={handleLayout}
-      {...panResponder.panHandlers}
+      {...(Platform.OS === 'web' ? {} : panResponder.panHandlers)}
     >
       {layout.cellSize > 0 && (
         <View
           pointerEvents="none"
+          testID="board-grid"
           style={[
             styles.grid,
             {
@@ -341,6 +443,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             return (
               <View
                 key={cell.id}
+                testID={`apple-${cell.id}`}
                 style={{
                   position: 'absolute',
                   left: pos.col * layout.cellSize,
@@ -362,6 +465,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
       <Animated.View
         pointerEvents="none"
+        testID="selection-box"
         style={[
           styles.selectionBox,
           Platform.OS === 'web'

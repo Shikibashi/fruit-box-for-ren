@@ -31,6 +31,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Play Ren's Apple Game"
+        testID="play-button"
         style={({ pressed }) => [styles.appleButtonWrap, pressed && styles.appleButtonPressed]}
         onPress={onPlay}
       >

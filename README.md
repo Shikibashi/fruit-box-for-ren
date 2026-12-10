@@ -88,3 +88,20 @@ npm run web        # Play/test in browser
 npm run typecheck  # TypeScript check
 npm test           # Run unit tests
 ```
+
+## Browser qualification (Playwright)
+
+The `e2e/` suite drives the exported web build in Chromium, Firefox and WebKit,
+desktop and mobile (Pixel 7, iPhone 13), at 375×667, 667×375, 390×844, 844×390
+and 568×320. It locates apples by `data-testid="apple-<row>-<col>"` and their
+rendered bounding boxes (never DOM order), seeds `Math.random` so boards are
+reproducible, and covers valid/invalid selections, consecutive clears, partially
+cleared boards, pointer cancellation, simultaneous touches, rotation mid-drag and
+landscape cell size.
+
+```bash
+npm run build:web             # export dist/
+npm run test:e2e:container    # full matrix in mcr.microsoft.com/playwright (needed for WebKit on non-Ubuntu hosts)
+npm run test:e2e -- --project=chromium-desktop   # quick local run
+npm run qualify               # typecheck + unit + build + full e2e matrix
+```

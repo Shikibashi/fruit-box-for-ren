@@ -12,7 +12,7 @@ interface AppleCellProps {
 export const AppleCell: React.FC<AppleCellProps> = React.memo(
   ({ value, size, cleared, selected, lightColors }) => {
     if (cleared) {
-      return <View style={{ width: size, height: size }} />;
+      return <View testID="apple-cleared" style={{ width: size, height: size }} />;
     }
 
     const appleSize = Math.max(18, size - 2);
@@ -36,7 +36,10 @@ export const AppleCell: React.FC<AppleCellProps> = React.memo(
     const leafSize = Math.max(5, size * 0.18);
 
     return (
-      <View style={[styles.cell, { width: size, height: size }]}>
+      <View
+        testID={selected ? 'apple-selected' : 'apple-idle'}
+        style={[styles.cell, { width: size, height: size }]}
+      >
         <View style={styles.topRow}>
           <View style={[styles.stem, { width: stemWidth, height: stemHeight }]} />
           <View

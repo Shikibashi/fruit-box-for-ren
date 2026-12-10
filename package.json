@@ -21,6 +21,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
@@ -39,10 +40,18 @@
     "typecheck": "tsc --noEmit",
     "deploy": "npx expo export -p web && wrangler deploy",
     "preview": "npx expo export -p web && wrangler dev",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:web": "expo export -p web",
+    "test:e2e": "playwright test",
+    "test:e2e:container": "${CONTAINER_ENGINE:-podman} run --rm --ipc=host --init -e CI=1 -v \"$PWD\":/work:Z -w /work mcr.microsoft.com/playwright:v1.65.2-noble npx playwright test",
+    "qualify": "npm run typecheck && npm test && npm run build:web && npm run test:e2e:container"
   },
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/e2e/"
+    ]
   },
   "private": true
 }
