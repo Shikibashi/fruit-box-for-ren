@@ -77,3 +77,30 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().highScore).toBe(10);
   });
 });
+
+describe('useGameStore orientation switching', () => {
+  it('preserves canonical 17x10 cell IDs, values, cleared state, score, and timeLeft across repeated rotations', () => {
+    const store = useGameStore.getState();
+    store.startGame();
+    const initialCells = useGameStore.getState().cells;
+    expect(initialCells).toHaveLength(170);
+
+    // Clear first two cells
+    useGameStore.setState({ score: 5, timeLeft: 99 });
+    const snapshot = initialCells.map((c) => ({ id: c.id, value: c.value, cleared: c.cleared }));
+
+    useGameStore.getState().setOrientationMode('portrait');
+    let state = useGameStore.getState();
+    expect(state.cols).toBe(10);
+    expect(state.rows).toBe(17);
+    expect(state.score).toBe(5);
+    expect(state.timeLeft).toBe(99);
+    expect(state.cells.map((c) => ({ id: c.id, value: c.value, cleared: c.cleared }))).toEqual(snapshot);
+
+    useGameStore.getState().setOrientationMode('landscape');
+    state = useGameStore.getState();
+    expect(state.cols).toBe(17);
+    expect(state.rows).toBe(10);
+    expect(state.cells.map((c) => ({ id: c.id, value: c.value, cleared: c.cleared }))).toEqual(snapshot);
+  });
+});

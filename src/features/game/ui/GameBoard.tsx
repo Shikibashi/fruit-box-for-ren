@@ -13,7 +13,9 @@ import * as Haptics from 'expo-haptics';
 import {
   AppleCellData,
   BoardLayout,
+  OrientationMode,
   SelectionRect,
+  getDisplayPosition,
   getSelectedCellIds,
 } from '../../../domain/fruitBox';
 import { AppleCell } from './AppleCell';
@@ -22,6 +24,7 @@ interface GameBoardProps {
   cells: AppleCellData[];
   cols: number;
   rows: number;
+  orientation?: OrientationMode;
   lightColors: boolean;
   hapticsEnabled: boolean;
   disabled: boolean;
@@ -37,6 +40,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   cells,
   cols,
   rows,
+  orientation = 'landscape',
   lightColors,
   hapticsEnabled,
   disabled,
@@ -81,6 +85,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     cells,
     cols,
     rows,
+    orientation,
     layout,
     disabled,
     rotated90,
@@ -91,6 +96,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     cells,
     cols,
     rows,
+    orientation,
     layout,
     disabled,
     rotated90,
@@ -179,7 +185,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       const ids = getSelectedCellIds(
         stateRef.current.cells,
         rect,
-        stateRef.current.layout
+        stateRef.current.layout,
+        stateRef.current.orientation
       );
       const key = ids.join(',');
       if (key !== prevSelectedKeyRef.current) {
@@ -336,16 +343,27 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             },
           ]}
         >
-          {cells.map((cell) => (
-            <AppleCell
-              key={cell.id}
-              value={cell.value}
-              size={layout.cellSize}
-              cleared={cell.cleared}
-              selected={selectedSet.has(cell.id)}
-              lightColors={lightColors}
-            />
-          ))}
+          {cells.map((cell) => {
+            const pos = getDisplayPosition(cell, orientation);
+            return (
+              <View
+                key={cell.id}
+                style={{
+                  position: 'absolute',
+                  left: pos.col * layout.cellSize,
+                  top: pos.row * layout.cellSize,
+                }}
+              >
+                <AppleCell
+                  value={cell.value}
+                  size={layout.cellSize}
+                  cleared={cell.cleared}
+                  selected={selectedSet.has(cell.id)}
+                  lightColors={lightColors}
+                />
+              </View>
+            );
+          })}
         </View>
       )}
 

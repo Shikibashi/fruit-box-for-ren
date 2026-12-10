@@ -71,6 +71,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
   const isLandscapeScreen = winW > winH;
   const isLandscapeLayout = isLandscapeScreen;
 
+  // Web can't lock orientation, so follow the device when it is rotated.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    setOrientationMode(isLandscapeScreen ? 'landscape' : 'portrait');
+  }, [isLandscapeScreen, setOrientationMode]);
+
   const handleCommitSelection = (selectedIds: string[]) => commitSelection(selectedIds);
 
   useEffect(() => {
@@ -208,6 +214,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({ adConsent }) => {
             cells={cells}
             cols={cols}
             rows={rows}
+            orientation={orientationMode}
             lightColors={lightColors}
             hapticsEnabled={hapticsEnabled}
             disabled={phase !== 'playing'}

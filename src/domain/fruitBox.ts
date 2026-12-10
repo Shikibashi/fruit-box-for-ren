@@ -115,13 +115,27 @@ export function transposeBoard(
 }
 
 /**
+ * Maps a canonical 17×10 apple's coordinates to its display (row, col)
+ * for the given orientation without mutating the cell.
+ */
+export function getDisplayPosition(
+  cell: Pick<AppleCellData, 'row' | 'col'>,
+  orientation: OrientationMode
+): { row: number; col: number } {
+  return orientation === 'portrait'
+    ? { row: cell.col, col: cell.row }
+    : { row: cell.row, col: cell.col };
+}
+
+/**
  * Returns the IDs of all non-cleared cells whose centers fall inside
  * the normalized drag selection rectangle.
  */
 export function getSelectedCellIds(
   cells: AppleCellData[],
   rect: SelectionRect,
-  layout: BoardLayout
+  layout: BoardLayout,
+  orientation: OrientationMode = 'landscape'
 ): string[] {
   const minX = Math.min(rect.startX, rect.endX);
   const maxX = Math.max(rect.startX, rect.endX);
@@ -133,8 +147,9 @@ export function getSelectedCellIds(
 
   for (const cell of cells) {
     if (cell.cleared) continue;
-    const centerX = layout.offsetX + cell.col * layout.cellSize + half;
-    const centerY = layout.offsetY + cell.row * layout.cellSize + half;
+    const pos = getDisplayPosition(cell, orientation);
+    const centerX = layout.offsetX + pos.col * layout.cellSize + half;
+    const centerY = layout.offsetY + pos.row * layout.cellSize + half;
 
     if (centerX >= minX && centerX <= maxX && centerY >= minY && centerY <= maxY) {
       selected.push(cell.id);

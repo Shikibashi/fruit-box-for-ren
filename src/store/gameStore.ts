@@ -62,13 +62,15 @@ interface GameState {
   refreshLeaderboard: () => Promise<void>;
 }
 
-function getDimensions(_mode: OrientationMode): { cols: number; rows: number } {
-  return { cols: LANDSCAPE_COLS, rows: LANDSCAPE_ROWS };
+function getDimensions(mode: OrientationMode): { cols: number; rows: number } {
+  return mode === 'landscape'
+    ? { cols: LANDSCAPE_COLS, rows: LANDSCAPE_ROWS }
+    : { cols: PORTRAIT_COLS, rows: PORTRAIT_ROWS };
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
   phase: 'title',
-  cells: generateBoard(PORTRAIT_COLS, PORTRAIT_ROWS),
+  cells: generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS),
   cols: LANDSCAPE_COLS,
   rows: LANDSCAPE_ROWS,
   score: 0,
@@ -79,7 +81,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   lightColors: false,
   hapticsEnabled: true,
   bgmEnabled: true,
-  orientationMode: 'portrait',
+  orientationMode: 'landscape',
   themeMode: 'system',
   leaderboard: [],
   playerName: 'Ren',
@@ -113,7 +115,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       leaderboard,
       cols,
       rows,
-      cells: generateBoard(cols, rows),
+      cells: generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS),
       hydrated: true,
     });
   },
@@ -122,7 +124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { cols, rows } = get();
     set({
       phase: 'playing',
-      cells: generateBoard(cols, rows),
+      cells: generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS),
       score: 0,
       isNewHighScore: false,
       timeLeft: GAME_DURATION_SECONDS,
@@ -134,7 +136,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { cols, rows } = get();
     set({
       phase: 'playing',
-      cells: generateBoard(cols, rows),
+      cells: generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS),
       score: 0,
       isNewHighScore: false,
       timeLeft: GAME_DURATION_SECONDS,
@@ -210,15 +212,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   setOrientationMode: (mode: OrientationMode) => {
-    const { orientationMode, cells } = get();
+    const { orientationMode } = get();
     if (orientationMode === mode) return;
     const { cols, rows } = getDimensions(mode);
-    const transposed = transposeBoard(cells, cols, rows);
     set({
       orientationMode: mode,
       cols,
       rows,
-      cells: transposed,
     });
     void saveOrientationMode(mode);
   },

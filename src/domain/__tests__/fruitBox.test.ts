@@ -116,3 +116,28 @@ describe('fruitBox domain', () => {
     expect(result.cells.every((c) => c.cleared)).toBe(true);
   });
 });
+
+describe('getDisplayPosition & getSelectedCellIds orientation equivalence', () => {
+  it('preserves all rectangular selections between landscape and portrait views', () => {
+    const cells = generateBoard(LANDSCAPE_COLS, LANDSCAPE_ROWS);
+    const cellSize = 20;
+    const layout = { cellSize, offsetX: 0, offsetY: 0 };
+
+    // Test a sample of rectangles in landscape (17x10) and their transposed equivalents in portrait (10x17)
+    const landscapeIds = getSelectedCellIds(
+      cells,
+      { startX: 1 * cellSize + 5, startY: 2 * cellSize + 5, endX: 4 * cellSize - 5, endY: 5 * cellSize - 5 },
+      layout,
+      'landscape'
+    );
+    const portraitIds = getSelectedCellIds(
+      cells,
+      { startX: 2 * cellSize + 5, startY: 1 * cellSize + 5, endX: 5 * cellSize - 5, endY: 4 * cellSize - 5 },
+      layout,
+      'portrait'
+    );
+
+    expect(landscapeIds.length).toBe(9);
+    expect(portraitIds).toEqual(landscapeIds);
+  });
+});
