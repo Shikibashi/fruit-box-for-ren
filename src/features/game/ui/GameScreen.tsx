@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   frame: {
     flex: 1,
     backgroundColor: '#00C24E',
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     paddingTop: 4,
     paddingBottom: 6,
   },
@@ -359,8 +359,8 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
     backgroundColor: '#F2FBEF',
-    borderRadius: 20,
-    padding: 4,
+    borderRadius: 16,
+    padding: 2,
     overflow: 'hidden',
   },
   bottomBar: {

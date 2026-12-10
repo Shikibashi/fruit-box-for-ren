@@ -15,8 +15,8 @@ export const AppleCell: React.FC<AppleCellProps> = React.memo(
       return <View style={{ width: size, height: size }} />;
     }
 
-    const appleSize = Math.max(18, size - 4);
-    const fontSize = Math.max(11, Math.floor(appleSize * 0.54));
+    const appleSize = Math.max(18, size - 2);
+    const fontSize = Math.max(11, Math.floor(appleSize * 0.58));
 
     const bodyColor = selected
       ? '#FFE066'
