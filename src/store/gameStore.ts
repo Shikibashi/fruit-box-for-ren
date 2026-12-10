@@ -62,17 +62,15 @@ interface GameState {
   refreshLeaderboard: () => Promise<void>;
 }
 
-function getDimensions(mode: OrientationMode): { cols: number; rows: number } {
-  return mode === 'landscape'
-    ? { cols: LANDSCAPE_COLS, rows: LANDSCAPE_ROWS }
-    : { cols: PORTRAIT_COLS, rows: PORTRAIT_ROWS };
+function getDimensions(_mode: OrientationMode): { cols: number; rows: number } {
+  return { cols: LANDSCAPE_COLS, rows: LANDSCAPE_ROWS };
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
   phase: 'title',
   cells: generateBoard(PORTRAIT_COLS, PORTRAIT_ROWS),
-  cols: PORTRAIT_COLS,
-  rows: PORTRAIT_ROWS,
+  cols: LANDSCAPE_COLS,
+  rows: LANDSCAPE_ROWS,
   score: 0,
   highScore: 0,
   isNewHighScore: false,
